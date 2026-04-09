@@ -1,0 +1,60 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#fdfcfa" id="meta-theme-color">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Стоматология">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="{% static 'clinic/site.webmanifest' %}">
+    <link rel="icon" href="{% static 'clinic/icon.svg' %}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{% static 'clinic/icon.svg' %}">
+    <title>{% block title %}Стоматология{% endblock %}</title>
+    <script>
+    (function () {
+        try {
+            var k = 'clinic-theme';
+            var s = localStorage.getItem(k);
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var theme = s || (prefersDark ? 'dark' : 'light');
+            if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+            var tm = document.getElementById('meta-theme-color');
+            if (tm) tm.setAttribute('content', theme === 'dark' ? '#1e2226' : '#fdfcfa');
+        } catch (e) {}
+    })();
+    </script>
+    <link rel="stylesheet" href="{% static 'clinic/style.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-logo" href="{% url 'clinic:index' %}">Стоматология</a>
+            <nav class="site-nav" aria-label="Основное меню">
+                <a href="{% url 'clinic:service_list' %}">Услуги</a>
+                <a href="{% url 'clinic:doctor_list' %}">Врачи</a>
+                <a href="{% url 'clinic:book' %}">Запись</a>
+            </nav>
+            <div class="site-header__actions">
+                <button type="button" class="theme-toggle">
+                    <span class="theme-toggle__icon" aria-hidden="true">☽</span>
+                    <span class="theme-toggle__label">Тёмная тема</span>
+                </button>
+            </div>
+        </div>
+    </header>
+    <main class="site-main">
+        {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+            <li>{{ message }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+    <script src="{% static 'clinic/theme.js' %}" defer></script>
+</body>
+</html>

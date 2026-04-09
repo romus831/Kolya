@@ -1,0 +1,7 @@
+{% extends "clinic/base.html" %}
+{% block title %}Запись принята{% endblock %}
+{% block content %}
+<h1>Заявка принята</h1>
+<p>Свяжемся с вами для подтверждения времени.</p>
+<p><a href="{% url 'clinic:index' %}">На главную</a></p>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'clinic/admin/cropper.min.css' %}">
+<link rel="stylesheet" href="{% static 'clinic/admin/doctor_crop_admin.css' %}">
+{% endblock %}
+
+{% block after_field_sets %}
+{{ block.super }}
+<div id="doctor-photo-crop-panel" class="doctor-crop-panel" hidden>
+    <p class="help">Выберите файл выше, затем обрежьте фото (квадрат). Масштаб: колёсико мыши, перетаскивание области.</p>
+    <div class="doctor-crop-main">
+        <img id="doctor-crop-source" src="" alt="">
+    </div>
+    <p class="help">Так фото будет выглядеть на сайте (превью):</p>
+    <div class="doctor-crop-preview-wrap doctor-crop-preview"></div>
+</div>
+{% endblock %}
+
+{% block admin_change_form_document_ready %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js" crossorigin="anonymous"></script>
+<script src="{% static 'clinic/admin/doctor_photo_cropper.js' %}"></script>
+{% endblock %}

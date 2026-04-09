@@ -1,0 +1,15 @@
+{% extends "clinic/base.html" %}
+{% block title %}Главная — стоматология{% endblock %}
+{% block content %}
+<h1>Стоматологическая клиника</h1>
+<p class="lead">Каталог услуг с ценами, список врачей и онлайн-запись на приём.</p>
+<p>В каталоге: <strong>{{ services_count }}</strong> услуг, <strong>{{ doctors_count }}</strong> врачей.</p>
+
+<div class="actions" role="navigation" aria-label="Разделы сайта">
+    <a class="action-link" href="{% url 'clinic:service_list' %}">Услуги и цены</a>
+    <a class="action-link" href="{% url 'clinic:doctor_list' %}">Врачи</a>
+    <a class="action-link action-link--primary" href="{% url 'clinic:book' %}">Запись на приём</a>
+</div>
+
+<p class="muted footnote">При острой боли или травме звоните в клинику — онлайн-заявка не для срочных случаев.</p>
+{% endblock %}

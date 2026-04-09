@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+venv/
+.venv/
+env/
+.env
+.env.*
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+
+# Загрузки (фото врачей и т.д.) — в репозитории только заглушка каталога
+/media/*
+!/media/.gitkeep
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

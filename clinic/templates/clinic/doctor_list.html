@@ -1,0 +1,29 @@
+{% extends "clinic/base.html" %}
+{% block title %}Врачи{% endblock %}
+{% block content %}
+<h1>Врачи</h1>
+<p class="lead">Фамилия, имя, специализация; телефон — если указан.</p>
+
+{% if doctors %}
+<ul class="item-list">
+    {% for d in doctors %}
+    <li class="list-item list-item--doctor">
+        {% if d.photo %}
+        <img class="doctor-photo" src="{{ d.photo.url }}" alt="" width="80" height="80" loading="lazy">
+        {% else %}
+        <div class="doctor-photo doctor-photo--placeholder" aria-hidden="true"></div>
+        {% endif %}
+        <div class="doctor-card__body">
+            <strong>{{ d.last_name }} {{ d.first_name }}</strong>
+            {% if d.specialization %} — {{ d.specialization }}{% endif %}
+            {% if d.phone %}<br><span class="muted">тел. {{ d.phone }}</span>{% endif %}
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="muted">Список врачей пока пуст.</p>
+{% endif %}
+
+<p class="muted footnote">Запись — пункт «Запись» в меню.</p>
+{% endblock %}

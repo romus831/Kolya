@@ -1,0 +1,22 @@
+{% extends "clinic/base.html" %}
+{% load clinic_extras %}
+{% block title %}Услуги{% endblock %}
+{% block content %}
+<h1>Услуги</h1>
+<p class="lead">Цена и длительность ориентировочные; итог после осмотра согласуем на приёме.</p>
+
+{% if services %}
+<ul class="item-list">
+    {% for s in services %}
+    <li class="list-item">
+        <strong>{{ s.name }}</strong> — {{ s.price|format_rub }}, {{ s.duration_minutes }} мин.
+        {% if s.description %}<br><span class="muted">{{ s.description }}</span>{% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="muted">Список услуг пока пуст.</p>
+{% endif %}
+
+<p class="muted footnote">Запись — пункт «Запись» в меню.</p>
+{% endblock %}

@@ -1,0 +1,21 @@
+{
+  "name": "Стоматологическая клиника",
+  "short_name": "Стоматология",
+  "description": "Запись на приём, услуги и врачи",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f0eb",
+  "theme_color": "#3a7d7a",
+  "lang": "ru",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

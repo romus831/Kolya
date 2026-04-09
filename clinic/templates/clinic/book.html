@@ -1,0 +1,36 @@
+{% extends "clinic/base.html" %}
+{% load static %}
+{% block title %}Запись на приём{% endblock %}
+{% block content %}
+<h1>Запись на приём</h1>
+<form
+    class="stack-form"
+    method="post"
+    novalidate
+    data-booking-slots-url="{{ booking_slots_url }}"
+>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="error-summary" role="alert">
+        {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+    {% for field in form %}
+    <div class="form-row">
+        {{ field.label_tag }}
+        {% if field.help_text %}<p class="muted field-hint">{{ field.help_text }}</p>{% endif %}
+        {{ field }}
+        {% if field.name == 'slot_start' %}
+        <p class="muted field-hint" data-booking-slots-hint></p>
+        {% endif %}
+        {% if field.errors %}
+        <div class="field-errors">{{ field.errors }}</div>
+        {% endif %}
+    </div>
+    {% endfor %}
+    <div class="form-actions">
+        <button type="submit">Записаться</button>
+    </div>
+</form>
+<script src="{% static 'clinic/booking_slots.js' %}" defer></script>
+{% endblock %}

@@ -77,7 +77,10 @@ class Appointment(models.Model):
     )
     patient_name = models.CharField('пациент', max_length=200)
     patient_phone = models.CharField('телефон пациента', max_length=20)
-    starts_at = models.DateTimeField('начало')
+    starts_at = models.DateTimeField(
+        'дата и время приёма',
+        help_text='Время, на которое клиент записался (сайт или админка).',
+    )
     status = models.CharField(
         'статус',
         max_length=20,

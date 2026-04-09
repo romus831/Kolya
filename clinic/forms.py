@@ -27,6 +27,9 @@ class AppointmentForm(forms.ModelForm):
             'status',
             'notes',
         )
+        labels = {
+            'starts_at': 'Дата и время, на которое записался клиент',
+        }
         widgets = {
             'starts_at': forms.DateTimeInput(
                 format='%Y-%m-%dT%H:%M',

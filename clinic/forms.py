@@ -13,28 +13,6 @@ from .slots import (
 )
 
 
-class ServiceForm(forms.ModelForm):
-    class Meta:
-        model = Service
-        fields = ('name', 'description', 'price', 'duration_minutes', 'is_active')
-        widgets = {
-            'description': forms.Textarea(attrs={'rows': 4}),
-        }
-
-
-class DoctorForm(forms.ModelForm):
-    class Meta:
-        model = Doctor
-        fields = (
-            'first_name',
-            'last_name',
-            'specialization',
-            'license_number',
-            'phone',
-            'is_active',
-        )
-
-
 class AppointmentForm(forms.ModelForm):
     """Полная форма записи (в т.ч. для сотрудников со сменой статуса)."""
 

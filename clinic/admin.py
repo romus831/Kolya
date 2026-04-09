@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
+from .forms import AppointmentForm
 from .models import Appointment, Doctor, Service
 
 
@@ -46,6 +47,7 @@ class DoctorAdmin(admin.ModelAdmin):
 
 @admin.register(Appointment)
 class AppointmentAdmin(admin.ModelAdmin):
+    form = AppointmentForm
     list_display = (
         'starts_at',
         'patient_name',

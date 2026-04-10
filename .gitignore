@@ -14,6 +14,7 @@ env/
 *.log
 local_settings.py
 db.sqlite3
+staticfiles/
 
 # Загрузки (фото врачей и т.д.) — в репозитории только заглушка каталога
 /media/*

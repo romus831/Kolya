@@ -141,5 +141,7 @@ USE_THOUSAND_SEPARATOR = True
 # Ведущий слэш обязателен: иначе на вложенных URL {% static %} даёт неверный путь.
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+# collectstatic (прод, в т.ч. PythonAnywhere): сюда собираются файлы для раздачи веб-сервером.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'

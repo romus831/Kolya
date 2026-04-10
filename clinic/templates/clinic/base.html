@@ -118,6 +118,9 @@
                     {% endif %}
                 </div>
                 <div class="site-header__top-actions">
+                    <button type="button" class="site-header__menu-toggle" id="site-header-menu-btn" aria-expanded="false" aria-controls="site-header-nav-panel" aria-label="Открыть меню разделов">
+                        <span class="site-header__menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+                    </button>
                     <div class="site-header__cta-stack">
                         <a class="btn-cta btn-cta--header" href="{% firstof site_branding.cta_primary_url url_book %}">{% firstof site_branding.cta_primary_label "Запись на приём" %}</a>
                         {% if site_branding.cta_secondary_label and site_branding.cta_secondary_url %}
@@ -133,6 +136,11 @@
                     </button>
                 </div>
             </div>
+        </div>
+        <div id="site-header-nav-panel" class="site-header__nav-panel" aria-hidden="true">
+            <nav class="site-nav-bar site-nav-bar--panel" aria-label="Разделы сайта (меню)">
+                {% include "clinic/includes/site_nav.html" with nav_suffix="-drawer" %}
+            </nav>
         </div>
         <div class="site-header__bar">
             <div class="site-header__bar-inner">
@@ -155,6 +163,7 @@
     {% include "clinic/includes/consultation_drawer.html" %}
     <script src="{% static 'clinic/theme.js' %}" defer></script>
     <script src="{% static 'clinic/site_nav.js' %}" defer></script>
+    <script src="{% static 'clinic/header_compact.js' %}" defer></script>
     <script src="{% static 'clinic/consultation_drawer.js' %}" defer></script>
 </body>
 </html>

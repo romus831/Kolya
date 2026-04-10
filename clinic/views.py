@@ -5,7 +5,6 @@ from datetime import datetime
 from django.conf import settings
 from django.contrib import messages
 from django.core.mail import send_mail
-from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -17,6 +16,11 @@ from .models import ContactMessage, Doctor, HeroSlide, Service, ServiceBranch, S
 from .slots import slot_values_for_json
 
 logger = logging.getLogger(__name__)
+
+
+def _fold(s: str) -> str:
+    """Нормализация для поиска без зависимости от LOWER() SQLite по кириллице."""
+    return (s or '').casefold()
 
 
 def _slots_bad_request():
@@ -42,12 +46,8 @@ def index(request):
 
 
 def service_list(request):
-    services = Service.objects.filter(is_active=True).select_related('branch')
+    qs = Service.objects.filter(is_active=True).select_related('branch')
     q = (request.GET.get('q') or '').strip()
-    if q:
-        services = services.filter(
-            Q(name__icontains=q) | Q(description__icontains=q),
-        )
 
     branch_raw = (request.GET.get('branch') or '').strip()
     filter_branch = ''
@@ -58,21 +58,25 @@ def service_list(request):
             bid = None
         if bid is not None and ServiceBranch.objects.filter(pk=bid, is_active=True).exists():
             filter_branch = str(bid)
-            services = services.filter(branch_id=bid)
+            qs = qs.filter(branch_id=bid)
+
+    rows = list(qs.order_by('name'))
+    if q:
+        qf = _fold(q)
+        rows = [s for s in rows if qf in _fold(s.name) or qf in _fold(s.description)]
 
     branches = ServiceBranch.objects.filter(is_active=True).order_by('sort_order', 'name')
     service_groups = []
     if filter_branch:
         b = ServiceBranch.objects.filter(pk=int(filter_branch), is_active=True).first()
-        slist = list(services.order_by('name'))
-        if b and slist:
-            service_groups.append({'branch': b, 'services': slist})
+        if b and rows:
+            service_groups.append({'branch': b, 'services': rows})
     else:
         for b in branches:
-            slist = list(services.filter(branch=b).order_by('name'))
+            slist = [s for s in rows if s.branch_id == b.pk]
             if slist:
                 service_groups.append({'branch': b, 'services': slist})
-        unassigned = list(services.filter(branch__isnull=True).order_by('name'))
+        unassigned = [s for s in rows if s.branch_id is None]
         if unassigned:
             service_groups.append(
                 {
@@ -99,12 +103,6 @@ def doctor_list(request):
     q = (request.GET.get('q') or '').strip()
     branch_raw = (request.GET.get('branch') or '').strip()
     filter_branch = ''
-    if q:
-        doctors = doctors.filter(
-            Q(first_name__icontains=q)
-            | Q(last_name__icontains=q)
-            | Q(specialization__icontains=q),
-        )
     if branch_raw:
         try:
             bid = int(branch_raw)
@@ -113,6 +111,21 @@ def doctor_list(request):
         if bid is not None and ServiceBranch.objects.filter(pk=bid, is_active=True).exists():
             filter_branch = str(bid)
             doctors = doctors.filter(branches__pk=bid).distinct()
+
+    if q:
+        qf = _fold(q)
+        doctors = sorted(
+            (
+                d
+                for d in doctors
+                if qf in _fold(d.first_name)
+                or qf in _fold(d.last_name)
+                or qf in _fold(d.specialization)
+            ),
+            key=lambda d: (d.last_name or '', d.first_name or ''),
+        )
+    else:
+        doctors = doctors.order_by('last_name', 'first_name')
 
     branches = ServiceBranch.objects.filter(is_active=True).order_by('sort_order', 'name')
     return render(

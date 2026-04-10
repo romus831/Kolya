@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  var DEBOUNCE_MS = 550;
+
   function debounce(fn, ms) {
     var t = null;
     return function () {
@@ -11,6 +13,11 @@
         fn.apply(ctx, args);
       }, ms);
     };
+  }
+
+  function shouldSubmitSearchValue(val) {
+    var trimmed = (val || '').trim();
+    return trimmed.length !== 1;
   }
 
   function init() {
@@ -33,17 +40,45 @@
     }
 
     if (qEl) {
-      var debounced = debounce(submitForm, 350);
+      var debounced = debounce(function () {
+        if (shouldSubmitSearchValue(qEl.value)) {
+          submitForm();
+        }
+      }, DEBOUNCE_MS);
       qEl.addEventListener('input', debounced);
       qEl.addEventListener('search', function () {
         debounced();
       });
+      qEl.addEventListener('blur', function () {
+        if ((qEl.value || '').trim().length === 1) {
+          submitForm();
+        }
+      });
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
+  function refocusSearchIfNeeded() {
+    var el = document.getElementById('id_filter_q');
+    if (!el || el.tagName !== 'INPUT') return;
+    var v = el.value || '';
+    if (v.length === 0) return;
+    el.focus();
+    try {
+      var len = v.length;
+      el.setSelectionRange(len, len);
+    } catch (e) {
+      /* type=search */
+    }
+  }
+
+  function boot() {
     init();
+    refocusSearchIfNeeded();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
   }
 })();

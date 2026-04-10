@@ -1,5 +1,5 @@
 {% for item in nav_menu_roots %}
-{% include "clinic/includes/site_nav_item.html" with item=item %}
+{% include "clinic/includes/site_nav_item.html" with item=item nav_suffix=nav_suffix|default:"" %}
 {% empty %}
 <a class="nav-bar-link" href="{% url 'clinic:service_list' %}">Услуги</a>
 <a class="nav-bar-link" href="{% url 'clinic:doctor_list' %}">Врачи</a>

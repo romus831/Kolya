@@ -142,3 +142,31 @@ class ClinicSmokeTests(TestCase):
         body = r.content.decode()
         self.assertIn('id="service-' + str(s_ok.pk) + '"', body)
         self.assertNotIn('id="service-' + str(s_wrong.pk) + '"', body)
+
+    def test_doctor_list_search_casefold_lowercase_query(self):
+        Doctor.objects.create(
+            last_name='Петров',
+            first_name='Алексей',
+            specialization='Терапевт',
+            is_active=True,
+        )
+        url = reverse('clinic:doctor_list')
+        r = Client().get(url, {'q': 'петр'})
+        self.assertEqual(r.status_code, 200)
+        body = r.content.decode()
+        doctors = Doctor.objects.filter(last_name='Петров')
+        self.assertEqual(doctors.count(), 1)
+        self.assertIn('id="doctor-' + str(doctors.first().pk) + '"', body)
+
+    def test_service_list_search_casefold_lowercase_query(self):
+        svc = Service.objects.create(
+            name='Профессиональная чистка',
+            description='AirFlow',
+            price=4000,
+            duration_minutes=60,
+        )
+        url = reverse('clinic:service_list')
+        r = Client().get(url, {'q': 'профессиональная'})
+        self.assertEqual(r.status_code, 200)
+        body = r.content.decode()
+        self.assertIn('id="service-' + str(svc.pk) + '"', body)

@@ -3,9 +3,9 @@
 <div class="nav-dropdown">
     <div class="nav-dropdown__head">
         <a href="{% if item.href %}{{ item.href }}{% else %}{% url 'clinic:service_list' %}{% endif %}" class="nav-dropdown__link">{{ item.label }}</a>
-        <button type="button" class="nav-dropdown__caret" aria-expanded="false" aria-controls="nav-panel-{{ item.pk }}" aria-label="Список услуг"></button>
+        <button type="button" class="nav-dropdown__caret" aria-expanded="false" aria-controls="nav-panel-{{ item.pk }}{{ nav_suffix }}" aria-label="Список услуг"></button>
     </div>
-    <div id="nav-panel-{{ item.pk }}" class="nav-dropdown__menu" role="menu">
+    <div id="nav-panel-{{ item.pk }}{{ nav_suffix }}" class="nav-dropdown__menu" role="menu">
         {% for s in nav_services %}
         <a role="menuitem" href="{% url 'clinic:service_list' %}#service-{{ s.pk }}">{{ s.name }}</a>
         {% empty %}
@@ -21,9 +21,9 @@
         {% else %}
         <span class="nav-dropdown__link nav-dropdown__link--text">{{ item.label }}</span>
         {% endif %}
-        <button type="button" class="nav-dropdown__caret" aria-expanded="false" aria-controls="nav-panel-{{ item.pk }}" aria-label="{{ item.label }}"></button>
+        <button type="button" class="nav-dropdown__caret" aria-expanded="false" aria-controls="nav-panel-{{ item.pk }}{{ nav_suffix }}" aria-label="{{ item.label }}"></button>
     </div>
-    <div id="nav-panel-{{ item.pk }}" class="nav-dropdown__menu" role="menu">
+    <div id="nav-panel-{{ item.pk }}{{ nav_suffix }}" class="nav-dropdown__menu" role="menu">
         {% for child in children %}
         {% if child.href %}
         <a role="menuitem" href="{{ child.href }}">{{ child.label }}</a>

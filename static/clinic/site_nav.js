@@ -7,7 +7,10 @@
     document.querySelectorAll('.nav-dropdown.is-open').forEach(function (dd) {
       dd.classList.remove('is-open');
       var b = dd.querySelector('.nav-dropdown__caret');
-      if (b) b.setAttribute('aria-expanded', 'false');
+      if (b) {
+        b.setAttribute('aria-expanded', 'false');
+        if (document.activeElement === b) b.blur();
+      }
     });
   }
 

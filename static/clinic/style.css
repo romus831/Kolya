@@ -235,8 +235,7 @@ html[data-theme="dark"] .site-header--compact.site-header--nav-open .site-header
     border: 1px solid var(--border);
 }
 
-.site-header__nav-panel .nav-dropdown.is-open .nav-dropdown__menu,
-.site-header__nav-panel .nav-dropdown:focus-within .nav-dropdown__menu {
+.site-header__nav-panel .nav-dropdown.is-open .nav-dropdown__menu {
     display: block;
 }
 
@@ -1569,14 +1568,18 @@ textarea.contact-message-input {
     }
 }
 
-@media (min-width: 640px) {
-    .nav-dropdown.is-open .nav-dropdown__menu,
-    .nav-dropdown:focus-within .nav-dropdown__menu {
+@media (min-width: 640px) and (max-width: 767px) {
+    .nav-dropdown.is-open .nav-dropdown__menu {
         display: block;
     }
 }
 
 @media (min-width: 768px) {
+    .nav-dropdown.is-open .nav-dropdown__menu,
+    .nav-dropdown:focus-within .nav-dropdown__menu {
+        display: block;
+    }
+
     .nav-dropdown__caret {
         display: none;
     }

@@ -33,6 +33,7 @@
   function init() {
     const form = qs('form[data-booking-slots-url]');
     const slotsUrl = form && form.getAttribute('data-booking-slots-url');
+    const doctorsUrl = form && form.getAttribute('data-booking-doctors-url');
     const doctorEl = form && qs('select[name="doctor"]', form);
     const serviceEl = form && qs('select[name="service"]', form);
     const dateEl = form && qs('input[name="appointment_date"]', form);
@@ -42,7 +43,7 @@
       return;
     }
 
-    const placeholder = [['', 'Сначала: врач, услуга, дата']];
+    const placeholder = [['', 'Сначала: услуга, врач и дата']];
     const loading = [['', 'Загрузка…']];
     const empty = [['', 'Нет свободных окон']];
     const errorMsg = [['', 'Ошибка загрузки — повторите']];
@@ -69,7 +70,7 @@
       const day = dateEl.value;
       if (!doctor || !service || !day) {
         setOptions(placeholder);
-        setHint('Выберите врача, услугу и дату.');
+        setHint('Выберите услугу, врача и дату.');
         return;
       }
       if (isWeekendYMD(day)) {
@@ -111,13 +112,66 @@
         });
     }
 
+    function rebuildDoctorOptions(doctors) {
+      const prev = doctorEl.value;
+      doctorEl.innerHTML = '';
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = '---------';
+      doctorEl.appendChild(emptyOpt);
+      (doctors || []).forEach(function (d) {
+        const o = document.createElement('option');
+        o.value = String(d.id);
+        o.textContent = d.label;
+        doctorEl.appendChild(o);
+      });
+      if (
+        prev &&
+        Array.prototype.some.call(doctorEl.options, function (opt) {
+          return opt.value === prev;
+        })
+      ) {
+        doctorEl.value = prev;
+      }
+    }
+
+    function loadDoctorsForService() {
+      const service = serviceEl.value;
+      if (!doctorsUrl) {
+        loadSlots();
+        return;
+      }
+      const url = service
+        ? buildUrl(doctorsUrl, { service: service })
+        : buildUrl(doctorsUrl, {});
+      fetch(url, {
+        method: 'GET',
+        credentials: 'same-origin',
+      })
+        .then(function (r) {
+          if (!r.ok) {
+            throw new Error('bad');
+          }
+          return r.json();
+        })
+        .then(function (data) {
+          rebuildDoctorOptions(data.doctors || []);
+          loadSlots();
+        })
+        .catch(function () {
+          rebuildDoctorOptions([]);
+          loadSlots();
+        });
+    }
+
+
     doctorEl.addEventListener('change', loadSlots);
-    serviceEl.addEventListener('change', loadSlots);
+    serviceEl.addEventListener('change', loadDoctorsForService);
     dateEl.addEventListener('change', loadSlots);
     if (doctorEl.value && serviceEl.value && dateEl.value) {
       loadSlots();
     } else {
-      setHint('Выберите врача, услугу и дату.');
+      setHint('Выберите услугу, врача и дату.');
     }
   }
 

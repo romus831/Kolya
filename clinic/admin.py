@@ -9,7 +9,16 @@ from django.utils.html import format_html
 from django.utils.text import capfirst
 
 from .forms import AppointmentForm
-from .models import Appointment, Doctor, Service
+from .models import (
+    Appointment,
+    ContactMessage,
+    Doctor,
+    HeroSlide,
+    NavMenuItem,
+    Service,
+    ServiceBranch,
+    SiteBranding,
+)
 
 
 _CHANGE_LIST_COMPACT = 'admin/clinic/change_list_compact_add.html'
@@ -37,10 +46,18 @@ class ClinicModelAdmin(ClinicChangelistMixin, admin.ModelAdmin):
     pass
 
 
+@admin.register(ServiceBranch)
+class ServiceBranchAdmin(ClinicModelAdmin):
+    list_display = ('name', 'slug', 'sort_order', 'is_active')
+    list_editable = ('sort_order', 'is_active')
+    search_fields = ('name', 'slug')
+    ordering = ('sort_order', 'name')
+
+
 @admin.register(Service)
 class ServiceAdmin(ClinicModelAdmin):
-    list_display = ('name', 'price', 'duration_minutes', 'is_active')
-    list_filter = ('is_active',)
+    list_display = ('name', 'branch', 'price', 'duration_minutes', 'is_active')
+    list_filter = ('is_active', 'branch')
     search_fields = ('name', 'description')
 
 
@@ -52,15 +69,19 @@ class DoctorAdmin(ClinicModelAdmin):
         'first_name',
         'photo_thumb',
         'specialization',
+        'years_experience',
         'phone',
         'is_active',
     )
     list_filter = ('is_active',)
     search_fields = ('last_name', 'first_name', 'specialization', 'phone')
+    filter_horizontal = ('branches',)
     fields = (
         'last_name',
         'first_name',
         'specialization',
+        'branches',
+        'years_experience',
         'license_number',
         'phone',
         'photo',
@@ -135,6 +156,160 @@ class AppointmentAdmin(ClinicModelAdmin):
             if isinstance(w, RelatedFieldWidgetWrapper):
                 w.can_add_related = False
         return formfield
+
+
+@admin.register(SiteBranding)
+class SiteBrandingAdmin(ClinicModelAdmin):
+    fieldsets = (
+        (
+            'Главная страница',
+            {
+                'fields': ('years_experience', 'patients_hint'),
+            },
+        ),
+        (
+            'Контакты (верхняя строка шапки)',
+            {
+                'fields': (
+                    'city',
+                    'address_line',
+                    'phone_display',
+                    'phone_e164',
+                    'callback_label',
+                    'callback_url',
+                    'hours_line',
+                    'email',
+                ),
+            },
+        ),
+        (
+            'Бренд и слоган',
+            {
+                'fields': ('site_name', 'tagline', 'logo'),
+            },
+        ),
+        (
+            'Соцсети',
+            {
+                'fields': ('whatsapp_url', 'vk_url'),
+            },
+        ),
+        (
+            'Информационные блоки (карточки в шапке)',
+            {
+                'fields': (
+                    'info_card_1_label',
+                    'info_card_1_url',
+                    'info_card_2_label',
+                    'info_card_2_url',
+                ),
+            },
+        ),
+        (
+            'Кнопки записи',
+            {
+                'fields': (
+                    'cta_primary_label',
+                    'cta_primary_url',
+                    'cta_secondary_label',
+                    'cta_secondary_url',
+                ),
+            },
+        ),
+        (
+            'Политики (боковая форма «Консультация»)',
+            {
+                'fields': ('personal_data_notice_url', 'privacy_policy_url'),
+            },
+        ),
+    )
+
+    def has_add_permission(self, request):
+        return not SiteBranding.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(NavMenuItem)
+class NavMenuItemAdmin(ClinicModelAdmin):
+    changelist_page_title = 'Меню шапки'
+    list_display = (
+        'label',
+        'parent',
+        'dropdown_mode',
+        'href_short',
+        'sort_order',
+        'is_active',
+    )
+    list_editable = ('sort_order', 'is_active')
+    list_filter = ('is_active', 'dropdown_mode', 'parent')
+    search_fields = ('label', 'href')
+    ordering = ('sort_order', 'pk')
+    autocomplete_fields = ('parent',)
+
+    @admin.display(description='ссылка')
+    def href_short(self, obj):
+        h = (obj.href or '').strip()
+        if len(h) > 48:
+            return h[:45] + '…'
+        return h or '—'
+
+
+@admin.register(HeroSlide)
+class HeroSlideAdmin(ClinicModelAdmin):
+    change_form_template = 'admin/clinic/heroslide/change_form.html'
+    list_display = (
+        'title',
+        'tab_label',
+        'opens_consultation',
+        'sort_order',
+        'is_active',
+        'link_path',
+    )
+    list_filter = ('is_active',)
+    list_editable = ('sort_order', 'is_active')
+    fieldsets = (
+        (
+            None,
+            {
+                'fields': (
+                    'title',
+                    'tab_label',
+                    'subtitle',
+                    'is_active',
+                    'sort_order',
+                ),
+            },
+        ),
+        (
+            'Изображение баннера',
+            {
+                'fields': (
+                    'image',
+                    'image_fit',
+                    'image_pos_x',
+                    'image_pos_y',
+                    'image_zoom',
+                ),
+            },
+        ),
+        (
+            'Кнопка и ссылка',
+            {
+                'fields': ('link_label', 'link_path', 'opens_consultation'),
+            },
+        ),
+    )
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(ClinicModelAdmin):
+    list_display = ('name', 'phone', 'email', 'created_at', 'is_handled')
+    list_filter = ('is_handled', 'created_at')
+    search_fields = ('name', 'phone', 'email', 'message')
+    readonly_fields = ('created_at',)
+    ordering = ('-created_at',)
 
 
 admin.site.unregister(Group)

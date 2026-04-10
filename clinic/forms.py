@@ -4,13 +4,45 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from .models import Appointment, Doctor, Service
+from .booking_utils import doctor_allowed_for_service, doctors_for_service
+from .models import Appointment, ContactMessage, Doctor, Service
 from .slots import (
     BOOKING_HORIZON_DAYS,
     available_slots,
     is_slot_available,
     next_bookable_date,
 )
+
+
+class ConsultationQuickForm(forms.Form):
+    """Боковая панель «Консультация»: только имя, телефон и согласие."""
+
+    name = forms.CharField(
+        label='Имя',
+        max_length=200,
+        widget=forms.TextInput(
+            attrs={
+                'class': 'consult-drawer__input',
+                'autocomplete': 'name',
+            },
+        ),
+    )
+    phone = forms.CharField(
+        label='Мобильный телефон',
+        max_length=30,
+        widget=forms.TextInput(
+            attrs={
+                'class': 'consult-drawer__input',
+                'autocomplete': 'tel',
+                'placeholder': '+7 000 000-00-00',
+            },
+        ),
+    )
+    consent = forms.BooleanField(
+        label='Согласие на обработку данных',
+        required=True,
+        error_messages={'required': 'Нужно согласие на обработку персональных данных.'},
+    )
 
 
 class AppointmentForm(forms.ModelForm):
@@ -47,6 +79,21 @@ class AppointmentForm(forms.ModelForm):
         ]
 
 
+class ContactMessageForm(forms.ModelForm):
+    class Meta:
+        model = ContactMessage
+        fields = ('name', 'phone', 'email', 'message')
+        labels = {
+            'name': 'Ваше имя',
+            'phone': 'Телефон',
+            'email': 'Email (необязательно)',
+            'message': 'Сообщение',
+        }
+        widgets = {
+            'message': forms.Textarea(attrs={'rows': 5, 'class': 'contact-message-input'}),
+        }
+
+
 class AppointmentBookingForm(forms.ModelForm):
     """Запись на приём с сайта: дата и слот из списка, без ручного ввода времени."""
 
@@ -63,7 +110,7 @@ class AppointmentBookingForm(forms.ModelForm):
             attrs={
                 'id': 'id_slot_start',
                 'class': 'booking-slot-select',
-                'title': 'Сначала выберите врача, услугу и дату — затем время из списка.',
+                'title': 'Сначала выберите услугу, врача и дату — затем время из списка.',
             },
         ),
         error_messages={'required': 'Выберите время'},
@@ -83,8 +130,8 @@ class AppointmentBookingForm(forms.ModelForm):
         }
 
     field_order = [
-        'doctor',
         'service',
+        'doctor',
         'appointment_date',
         'slot_start',
         'patient_name',
@@ -94,7 +141,20 @@ class AppointmentBookingForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['doctor'].queryset = Doctor.objects.filter(is_active=True)
+        data = kwargs.get('data') or (args[0] if args else None)
+        svc = None
+        if data is not None:
+            svc = self._posted_service(data)
+        if svc is None:
+            init = kwargs.get('initial') or {}
+            raw = init.get('service')
+            if raw not in (None, ''):
+                try:
+                    pk = int(raw)
+                    svc = Service.objects.filter(pk=pk, is_active=True).first()
+                except (TypeError, ValueError):
+                    svc = None
+        self.fields['doctor'].queryset = doctors_for_service(svc)
         self.fields['service'].queryset = Service.objects.filter(is_active=True)
 
         today = timezone.localdate()
@@ -112,7 +172,7 @@ class AppointmentBookingForm(forms.ModelForm):
             self.fields['appointment_date'].initial = next_bookable_date()
 
         choices: list[tuple[str, str]] = [
-            ('', 'Сначала: врач, услуга и дата'),
+            ('', 'Сначала: услуга, врач и дата'),
         ]
         data = kwargs.get('data') or (args[0] if args else None)
         if data:
@@ -173,6 +233,14 @@ class AppointmentBookingForm(forms.ModelForm):
         service = cleaned.get('service')
         day = cleaned.get('appointment_date')
         slot_val = (cleaned.get('slot_start') or '').strip()
+
+        if doctor is not None and service is not None:
+            if not doctor_allowed_for_service(doctor, service):
+                self.add_error(
+                    'doctor',
+                    'Этот врач не ведёт приём по направлению этой услуги. Выберите другого врача.',
+                )
+                return cleaned
 
         if doctor is None or service is None or day is None:
             return cleaned

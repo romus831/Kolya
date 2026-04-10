@@ -1,0 +1,30 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'clinic/admin/hero_slide_preview.css' %}">
+{% endblock %}
+
+{% block after_field_sets %}
+{{ block.super }}
+<div
+    id="hero-slide-preview-root"
+    class="hero-slide-admin-preview"
+    data-image-url="{% if original and original.image %}{{ original.image.url }}{% endif %}"
+>
+    <h2 class="hero-slide-admin-preview__title">Предпросмотр баннера</h2>
+    <p class="help">
+        Правая колонка, как на главной странице. Выберите файл выше — превью обновится до сохранения.
+    </p>
+    <div class="hero-slide-admin-preview__column">
+        <div class="hero-slide-admin-preview__figure">
+            <img id="hero-slide-preview-img" src="" alt="">
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block admin_change_form_document_ready %}
+{{ block.super }}
+<script src="{% static 'clinic/admin/hero_slide_preview.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% with children=item.children.all %}
+{% if item.dropdown_mode == 'services' %}
+<div class="nav-dropdown">
+    <div class="nav-dropdown__head">
+        <a href="{% if item.href %}{{ item.href }}{% else %}{% url 'clinic:service_list' %}{% endif %}" class="nav-dropdown__link">{{ item.label }}</a>
+        <button type="button" class="nav-dropdown__caret" aria-expanded="false" aria-controls="nav-panel-{{ item.pk }}" aria-label="Список услуг"></button>
+    </div>
+    <div id="nav-panel-{{ item.pk }}" class="nav-dropdown__menu" role="menu">
+        {% for s in nav_services %}
+        <a role="menuitem" href="{% url 'clinic:service_list' %}#service-{{ s.pk }}">{{ s.name }}</a>
+        {% empty %}
+        <span class="nav-dropdown__empty muted">Нет услуг</span>
+        {% endfor %}
+    </div>
+</div>
+{% elif item.dropdown_mode == 'children' and children %}
+<div class="nav-dropdown">
+    <div class="nav-dropdown__head">
+        {% if item.href %}
+        <a href="{{ item.href }}" class="nav-dropdown__link">{{ item.label }}</a>
+        {% else %}
+        <span class="nav-dropdown__link nav-dropdown__link--text">{{ item.label }}</span>
+        {% endif %}
+        <button type="button" class="nav-dropdown__caret" aria-expanded="false" aria-controls="nav-panel-{{ item.pk }}" aria-label="{{ item.label }}"></button>
+    </div>
+    <div id="nav-panel-{{ item.pk }}" class="nav-dropdown__menu" role="menu">
+        {% for child in children %}
+        {% if child.href %}
+        <a role="menuitem" href="{{ child.href }}">{{ child.label }}</a>
+        {% else %}
+        <span class="nav-dropdown__empty muted">{{ child.label }}</span>
+        {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+{% if item.href %}
+<a class="nav-bar-link" href="{{ item.href }}">{{ item.label }}</a>
+{% endif %}
+{% endif %}
+{% endwith %}

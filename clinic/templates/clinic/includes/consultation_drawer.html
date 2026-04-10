@@ -1,0 +1,81 @@
+<div
+    class="consult-drawer"
+    id="consult-drawer"
+    data-submit-url="{% url 'clinic:consultation_quick' %}"
+    aria-hidden="true"
+>
+    <div class="consult-drawer__overlay" data-close-consultation tabindex="-1"></div>
+    <div
+        class="consult-drawer__panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="consult-drawer-title"
+        tabindex="-1"
+    >
+        <button type="button" class="consult-drawer__close" data-close-consultation aria-label="Закрыть">
+            <span aria-hidden="true">×</span>
+        </button>
+        <div class="consult-drawer__inner">
+            <h2 class="consult-drawer__title" id="consult-drawer-title">Консультация</h2>
+            <p class="consult-drawer__lead">
+                Заполните контактные данные, мы свяжемся с вами
+                <span class="consult-drawer__lead-accent">в течение 15 минут</span>
+            </p>
+
+            <div class="consult-drawer__success" id="consult-drawer-success" hidden>
+                <p class="consult-drawer__success-text">Спасибо! Мы скоро свяжемся с вами.</p>
+                <button type="button" class="consult-drawer__btn consult-drawer__btn--secondary" data-close-consultation>Закрыть</button>
+            </div>
+
+            <form class="consult-drawer__form" id="consult-drawer-form" novalidate>
+                {% csrf_token %}
+                <p class="consult-drawer__error consult-drawer__error--global" data-error-for="__all__" hidden></p>
+                <div class="consult-drawer__field">
+                    <label class="consult-drawer__label" for="id_consult_name">Имя</label>
+                    <input class="consult-drawer__input" type="text" name="name" id="id_consult_name" autocomplete="name" maxlength="200" required>
+                    <p class="consult-drawer__error" data-error-for="name" hidden></p>
+                </div>
+                <div class="consult-drawer__field">
+                    <label class="consult-drawer__label" for="id_consult_phone">Мобильный телефон</label>
+                    <input class="consult-drawer__input" type="tel" name="phone" id="id_consult_phone" autocomplete="tel" placeholder="+7 000 000-00-00" maxlength="30" required>
+                    <p class="consult-drawer__error" data-error-for="phone" hidden></p>
+                </div>
+                <div class="consult-drawer__field consult-drawer__field--consent">
+                    <label class="consult-drawer__consent-label">
+                        <input class="consult-drawer__checkbox" type="checkbox" name="consent" id="id_consult_consent" value="on">
+                        <span class="consult-drawer__consent-text">
+                            Нажимая на кнопку, вы даёте согласие на
+                            {% if site_branding.personal_data_notice_url %}
+                            <a class="consult-drawer__inline-link" href="{{ site_branding.personal_data_notice_url }}" rel="noopener noreferrer" target="_blank">обработку персональных данных</a>
+                            {% else %}
+                            <span class="consult-drawer__inline-fake">обработку персональных данных</span>
+                            {% endif %}
+                            в соответствии с
+                            {% if site_branding.privacy_policy_url %}
+                            <a class="consult-drawer__inline-link" href="{{ site_branding.privacy_policy_url }}" rel="noopener noreferrer" target="_blank">политикой обработки персональных данных</a>
+                            {% else %}
+                            <span class="consult-drawer__inline-fake">политикой обработки персональных данных</span>
+                            {% endif %}.
+                        </span>
+                    </label>
+                    <p class="consult-drawer__error" data-error-for="consent" hidden></p>
+                </div>
+                <button type="submit" class="consult-drawer__btn consult-drawer__btn--submit" id="consult-drawer-submit">Отправить</button>
+            </form>
+
+            {% if site_branding.whatsapp_url or site_branding.vk_url %}
+            <div class="consult-drawer__social">
+                <p class="consult-drawer__social-title">Мы в социальных сетях:</p>
+                <div class="consult-drawer__social-btns">
+                    {% if site_branding.whatsapp_url %}
+                    <a class="consult-drawer__social-btn consult-drawer__social-btn--wa" href="{{ site_branding.whatsapp_url }}" rel="noopener noreferrer" target="_blank" aria-label="WhatsApp"></a>
+                    {% endif %}
+                    {% if site_branding.vk_url %}
+                    <a class="consult-drawer__social-btn consult-drawer__social-btn--vk" href="{{ site_branding.vk_url }}" rel="noopener noreferrer" target="_blank" aria-label="ВКонтакте"></a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>

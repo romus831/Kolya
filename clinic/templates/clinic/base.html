@@ -7,12 +7,12 @@
     <meta name="theme-color" content="#fdfcfa" id="meta-theme-color">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Стоматология">
+    <meta name="apple-mobile-web-app-title" content="{{ site_branding.display_site_name }}">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="{% static 'clinic/site.webmanifest' %}">
     <link rel="icon" href="{% static 'clinic/icon.jpg' %}" type="image/jpeg">
     <link rel="apple-touch-icon" href="{% static 'clinic/icon.jpg' %}">
-    <title>{% block title %}Стоматология{% endblock %}</title>
+    <title>{% block title %}{{ site_branding.display_site_name }}{% endblock %}</title>
     <script>
     (function () {
         try {
@@ -27,21 +27,118 @@
     })();
     </script>
     <link rel="stylesheet" href="{% static 'clinic/style.css' %}">
+    <link rel="stylesheet" href="{% static 'clinic/consultation_drawer.css' %}">
 </head>
 <body>
+    {% url 'clinic:book' as url_book %}
     <header class="site-header">
-        <div class="site-header__inner">
-            <a class="site-logo" href="{% url 'clinic:index' %}">Стоматология</a>
-            <nav class="site-nav" aria-label="Основное меню">
-                <a href="{% url 'clinic:service_list' %}">Услуги</a>
-                <a href="{% url 'clinic:doctor_list' %}">Врачи</a>
-                <a href="{% url 'clinic:book' %}">Запись</a>
-            </nav>
-            <div class="site-header__actions">
-                <button type="button" class="theme-toggle">
-                    <span class="theme-toggle__icon" aria-hidden="true">☽</span>
-                    <span class="theme-toggle__label">Тёмная тема</span>
-                </button>
+        {% if site_branding.city or site_branding.address_line or site_branding.phone_display or site_branding.callback_label or site_branding.hours_line or site_branding.email %}
+        <div class="site-header__utility" aria-label="Контакты">
+            <div class="site-header__utility-inner">
+                <div class="site-header__utility-group site-header__utility-group--place">
+                    {% if site_branding.city or site_branding.address_line %}
+                    <span class="site-header__utility-item">
+                        <span class="site-header__utility-icon site-header__utility-icon--pin" aria-hidden="true"></span>
+                        {% if site_branding.city %}<span class="site-header__utility-strong">{{ site_branding.city }}</span>{% endif %}
+                        {% if site_branding.address_line %}<span class="site-header__utility-muted">{{ site_branding.address_line }}</span>{% endif %}
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="site-header__utility-group site-header__utility-group--contact">
+                    {% if site_branding.phone_display %}
+                    <span class="site-header__utility-item">
+                        <span class="site-header__utility-icon site-header__utility-icon--phone" aria-hidden="true"></span>
+                        {% if site_branding.phone_e164 %}
+                        <a class="site-header__utility-link" href="tel:{{ site_branding.phone_e164 }}">{{ site_branding.phone_display }}</a>
+                        {% else %}
+                        <span>{{ site_branding.phone_display }}</span>
+                        {% endif %}
+                        {% if site_branding.callback_label and site_branding.callback_url %}
+                        <a class="site-header__utility-link site-header__utility-callback" href="{{ site_branding.callback_url }}">{{ site_branding.callback_label }}</a>
+                        {% endif %}
+                    </span>
+                    {% elif site_branding.callback_label and site_branding.callback_url %}
+                    <span class="site-header__utility-item">
+                        <a class="site-header__utility-link" href="{{ site_branding.callback_url }}">{{ site_branding.callback_label }}</a>
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="site-header__utility-group site-header__utility-group--hours">
+                    {% if site_branding.hours_line %}
+                    <span class="site-header__utility-item">
+                        <span class="site-header__utility-icon site-header__utility-icon--clock" aria-hidden="true"></span>
+                        <span class="site-header__utility-muted">{{ site_branding.hours_line }}</span>
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="site-header__utility-group site-header__utility-group--mail">
+                    {% if site_branding.email %}
+                    <span class="site-header__utility-item">
+                        <span class="site-header__utility-icon site-header__utility-icon--mail" aria-hidden="true"></span>
+                        <a class="site-header__utility-link" href="mailto:{{ site_branding.email }}">{{ site_branding.email }}</a>
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        <div class="site-header__top">
+            <div class="site-header__top-inner">
+                <div class="site-header__brand">
+                    <a class="site-logo" href="{% url 'clinic:index' %}">
+                        {% if site_branding.logo %}
+                        <img class="site-logo__img" src="{{ site_branding.logo.url }}" alt="" width="48" height="48" decoding="async">
+                        {% endif %}
+                        <span class="site-logo__text">{{ site_branding.display_site_name }}</span>
+                    </a>
+                    {% if site_branding.tagline %}
+                    <p class="site-header__tagline">{{ site_branding.tagline }}</p>
+                    {% endif %}
+                    <div class="site-header__social">
+                        {% if site_branding.whatsapp_url %}
+                        <a class="site-header__social-btn site-header__social-btn--wa" href="{{ site_branding.whatsapp_url }}" rel="noopener noreferrer" target="_blank" aria-label="WhatsApp"></a>
+                        {% endif %}
+                        {% if site_branding.vk_url %}
+                        <a class="site-header__social-btn site-header__social-btn--vk" href="{{ site_branding.vk_url }}" rel="noopener noreferrer" target="_blank" aria-label="ВКонтакте"></a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="site-header__mid">
+                    {% if site_branding.info_card_1_label and site_branding.info_card_1_url %}
+                    <a class="site-header__info-card" href="{{ site_branding.info_card_1_url }}">
+                        <span class="site-header__info-card-icon site-header__info-card-icon--medal" aria-hidden="true"></span>
+                        <span class="site-header__info-card-text">{{ site_branding.info_card_1_label }}</span>
+                    </a>
+                    {% endif %}
+                    {% if site_branding.info_card_2_label and site_branding.info_card_2_url %}
+                    <a class="site-header__info-card" href="{{ site_branding.info_card_2_url }}">
+                        <span class="site-header__info-card-icon site-header__info-card-icon--chat" aria-hidden="true"></span>
+                        <span class="site-header__info-card-text">{{ site_branding.info_card_2_label }}</span>
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="site-header__top-actions">
+                    <div class="site-header__cta-stack">
+                        <a class="btn-cta btn-cta--header" href="{% firstof site_branding.cta_primary_url url_book %}">{% firstof site_branding.cta_primary_label "Запись на приём" %}</a>
+                        {% if site_branding.cta_secondary_label and site_branding.cta_secondary_url %}
+                        <a class="site-header__cta-secondary" href="{{ site_branding.cta_secondary_url }}">
+                            <span class="site-header__cta-secondary-icon" aria-hidden="true"></span>
+                            {{ site_branding.cta_secondary_label }}
+                        </a>
+                        {% endif %}
+                    </div>
+                    <button type="button" class="theme-toggle">
+                        <span class="theme-toggle__icon" aria-hidden="true">☽</span>
+                        <span class="theme-toggle__label">Тёмная тема</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="site-header__bar">
+            <div class="site-header__bar-inner">
+                <nav class="site-nav-bar" aria-label="Разделы сайта">
+                    {% include "clinic/includes/site_nav.html" %}
+                </nav>
             </div>
         </div>
     </header>
@@ -55,6 +152,9 @@
         {% endif %}
         {% block content %}{% endblock %}
     </main>
+    {% include "clinic/includes/consultation_drawer.html" %}
     <script src="{% static 'clinic/theme.js' %}" defer></script>
+    <script src="{% static 'clinic/site_nav.js' %}" defer></script>
+    <script src="{% static 'clinic/consultation_drawer.js' %}" defer></script>
 </body>
 </html>

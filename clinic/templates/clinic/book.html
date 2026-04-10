@@ -2,12 +2,14 @@
 {% load static %}
 {% block title %}Запись на приём{% endblock %}
 {% block content %}
-<h1>Запись на приём</h1>
+<h1 id="booking" class="booking-page__title" tabindex="-1">Запись на приём</h1>
 <form
+    id="booking-form"
     class="stack-form"
     method="post"
     novalidate
     data-booking-slots-url="{{ booking_slots_url }}"
+    data-booking-doctors-url="{{ booking_doctors_url }}"
 >
     {% csrf_token %}
     {% if form.non_field_errors %}

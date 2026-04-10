@@ -99,6 +99,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'clinic.context_processors.clinic_nav',
             ],
         },
     },
@@ -145,3 +146,29 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Почта: обращения с формы «Контакты» (send_mail). На PythonAnywhere SMTP часто нужен платный тариф —
+# тогда смотрите записи в админке (ContactMessage).
+_default_from = (os.environ.get('DJANGO_DEFAULT_FROM_EMAIL') or '').strip() or 'webmaster@localhost'
+_default_contact_to = (os.environ.get('DJANGO_CONTACT_TO_EMAIL') or '').strip() or _default_from
+DEFAULT_FROM_EMAIL = _default_from
+CONTACT_TO_EMAIL = _default_contact_to
+
+CLINIC_CONTACT_PHONE = (os.environ.get('CLINIC_CONTACT_PHONE') or '').strip() or '+7 (000) 000-00-00'
+CLINIC_CONTACT_ADDRESS = (
+    (os.environ.get('CLINIC_CONTACT_ADDRESS') or '').strip() or 'г. Москва, ул. Примерная, д. 1'
+)
+
+_email_host = (os.environ.get('EMAIL_HOST') or '').strip()
+if _email_host:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_HOST = _email_host
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT') or '587')
+    EMAIL_HOST_USER = (os.environ.get('EMAIL_HOST_USER') or '').strip()
+    EMAIL_HOST_PASSWORD = (os.environ.get('EMAIL_HOST_PASSWORD') or '').strip()
+    EMAIL_USE_TLS = _env_bool('EMAIL_USE_TLS', True)
+elif DEBUG:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'
+

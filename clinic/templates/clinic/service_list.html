@@ -1,22 +1,64 @@
 {% extends "clinic/base.html" %}
+{% load static %}
 {% load clinic_extras %}
 {% block title %}Услуги{% endblock %}
 {% block content %}
 <h1>Услуги</h1>
 <p class="lead">Цена и длительность ориентировочные; итог после осмотра согласуем на приёме.</p>
 
-{% if services %}
-<ul class="item-list">
-    {% for s in services %}
-    <li class="list-item">
-        <strong>{{ s.name }}</strong> — {{ s.price|format_rub }}, {{ s.duration_minutes }} мин.
-        {% if s.description %}<br><span class="muted">{{ s.description }}</span>{% endif %}
-    </li>
-    {% endfor %}
-</ul>
+<form id="service-list-filter" class="list-filter" method="get" action="{% url 'clinic:service_list' %}">
+    <div class="list-filter__row">
+        <div class="list-filter__field">
+            <label class="list-filter__label" for="id_filter_q">Поиск</label>
+            <input type="search" id="id_filter_q" name="q" value="{{ filter_q }}" placeholder="Название или описание" class="list-filter__input" autocomplete="off">
+        </div>
+        <div class="list-filter__field">
+            <label class="list-filter__label" for="id_filter_branch">Направления</label>
+            <select id="id_filter_branch" name="branch" class="list-filter__select">
+                <option value="">Все</option>
+                {% for b in branches %}
+                <option value="{{ b.pk }}"{% if filter_branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="list-filter__actions">
+            {% if filter_q or filter_branch %}
+            <a href="{% url 'clinic:service_list' %}" class="list-filter__reset">Сбросить</a>
+            {% endif %}
+        </div>
+    </div>
+</form>
+
+{% if service_groups %}
+{% for group in service_groups %}
+<section class="service-list-section" id="services-branch-{% if group.branch %}{{ group.branch.slug }}{% else %}other{% endif %}">
+    <h2 class="service-list-section__title">{% if group.branch %}{{ group.branch.name }}{% else %}{{ group.section_title }}{% endif %}</h2>
+    <ul class="service-list">
+        {% for s in group.services %}
+        <li class="service-list__item" id="service-{{ s.pk }}">
+            <a class="service-card" href="{% url 'clinic:book' %}?service={{ s.pk }}#booking">
+                <div class="service-card__top">
+                    <span class="service-card__title">{{ s.name }}</span>
+                    <div class="service-card__meta">
+                        <span class="service-card__price">{{ s.price|format_rub }}</span>
+                        <span class="service-card__duration">{{ s.duration_minutes }} мин</span>
+                    </div>
+                </div>
+                {% if s.description %}
+                <p class="service-card__desc muted">{{ s.description }}</p>
+                {% endif %}
+                <span class="service-card__hint">Записаться</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endfor %}
+<script src="{% static 'clinic/service_list.js' %}" defer></script>
 {% else %}
-<p class="muted">Список услуг пока пуст.</p>
+<p class="muted">{% if filter_q or filter_branch %}Ничего не найдено.{% else %}Список услуг пока пуст.{% endif %}</p>
 {% endif %}
 
-<p class="muted footnote">Запись — пункт «Запись» в меню.</p>
+<p class="muted footnote">Нажмите на услугу, чтобы перейти к записи с уже выбранной услугой. Также можно открыть раздел «Запись» в меню.</p>
+<script src="{% static 'clinic/service_list_filter.js' %}" defer></script>
 {% endblock %}

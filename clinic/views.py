@@ -1,12 +1,22 @@
+import json
+import logging
 from datetime import datetime
 
+from django.conf import settings
+from django.contrib import messages
+from django.core.mail import send_mail
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
-from .forms import AppointmentBookingForm
-from .models import Doctor, Service
+from .booking_utils import doctor_allowed_for_service
+from .forms import AppointmentBookingForm, ConsultationQuickForm, ContactMessageForm
+from .models import ContactMessage, Doctor, HeroSlide, Service, ServiceBranch, SiteBranding
 from .slots import slot_values_for_json
+
+logger = logging.getLogger(__name__)
 
 
 def _slots_bad_request():
@@ -15,35 +25,129 @@ def _slots_bad_request():
 
 
 def index(request):
+    hero_slides = list(
+        HeroSlide.objects.filter(is_active=True).order_by('sort_order', 'pk')
+    )
+    branding = SiteBranding.load()
     return render(
         request,
         'clinic/index.html',
         {
             'services_count': Service.objects.filter(is_active=True).count(),
             'doctors_count': Doctor.objects.filter(is_active=True).count(),
+            'hero_slides': hero_slides,
+            'branding': branding,
         },
     )
 
 
 def service_list(request):
-    services = Service.objects.filter(is_active=True)
-    return render(request, 'clinic/service_list.html', {'services': services})
+    services = Service.objects.filter(is_active=True).select_related('branch')
+    q = (request.GET.get('q') or '').strip()
+    if q:
+        services = services.filter(
+            Q(name__icontains=q) | Q(description__icontains=q),
+        )
+
+    branch_raw = (request.GET.get('branch') or '').strip()
+    filter_branch = ''
+    if branch_raw:
+        try:
+            bid = int(branch_raw)
+        except (TypeError, ValueError):
+            bid = None
+        if bid is not None and ServiceBranch.objects.filter(pk=bid, is_active=True).exists():
+            filter_branch = str(bid)
+            services = services.filter(branch_id=bid)
+
+    branches = ServiceBranch.objects.filter(is_active=True).order_by('sort_order', 'name')
+    service_groups = []
+    if filter_branch:
+        b = ServiceBranch.objects.filter(pk=int(filter_branch), is_active=True).first()
+        slist = list(services.order_by('name'))
+        if b and slist:
+            service_groups.append({'branch': b, 'services': slist})
+    else:
+        for b in branches:
+            slist = list(services.filter(branch=b).order_by('name'))
+            if slist:
+                service_groups.append({'branch': b, 'services': slist})
+        unassigned = list(services.filter(branch__isnull=True).order_by('name'))
+        if unassigned:
+            service_groups.append(
+                {
+                    'branch': None,
+                    'section_title': 'Общие услуги',
+                    'services': unassigned,
+                },
+            )
+
+    return render(
+        request,
+        'clinic/service_list.html',
+        {
+            'service_groups': service_groups,
+            'filter_q': q,
+            'filter_branch': filter_branch,
+            'branches': branches,
+        },
+    )
 
 
 def doctor_list(request):
     doctors = Doctor.objects.filter(is_active=True)
-    return render(request, 'clinic/doctor_list.html', {'doctors': doctors})
+    q = (request.GET.get('q') or '').strip()
+    branch_raw = (request.GET.get('branch') or '').strip()
+    filter_branch = ''
+    if q:
+        doctors = doctors.filter(
+            Q(first_name__icontains=q)
+            | Q(last_name__icontains=q)
+            | Q(specialization__icontains=q),
+        )
+    if branch_raw:
+        try:
+            bid = int(branch_raw)
+        except (TypeError, ValueError):
+            bid = None
+        if bid is not None and ServiceBranch.objects.filter(pk=bid, is_active=True).exists():
+            filter_branch = str(bid)
+            doctors = doctors.filter(branches__pk=bid).distinct()
+
+    branches = ServiceBranch.objects.filter(is_active=True).order_by('sort_order', 'name')
+    return render(
+        request,
+        'clinic/doctor_list.html',
+        {
+            'doctors': doctors,
+            'filter_q': q,
+            'filter_branch': filter_branch,
+            'branches': branches,
+        },
+    )
 
 
 def book_appointment(request):
-    ctx = {'booking_slots_url': reverse('clinic:booking_slots')}
+    ctx = {
+        'booking_slots_url': reverse('clinic:booking_slots'),
+        'booking_doctors_url': reverse('clinic:booking_doctors'),
+    }
     if request.method == 'POST':
         form = AppointmentBookingForm(request.POST)
         if form.is_valid():
             form.save()
             return redirect('clinic:booking_success')
     else:
-        form = AppointmentBookingForm()
+        initial = {}
+        raw_sid = request.GET.get('service')
+        if raw_sid not in (None, ''):
+            try:
+                sid = int(raw_sid)
+            except (TypeError, ValueError):
+                sid = None
+            if sid is not None and Service.objects.filter(pk=sid, is_active=True).exists():
+                initial['service'] = sid
+        form = AppointmentBookingForm(initial=initial)
     ctx['form'] = form
     return render(request, 'clinic/book.html', ctx)
 
@@ -66,10 +170,119 @@ def booking_slots(request):
     service = Service.objects.filter(pk=sid, is_active=True).first()
     if doctor is None or service is None:
         return _slots_bad_request()
+    if not doctor_allowed_for_service(doctor, service):
+        return JsonResponse({'slots': []}, status=400)
 
     slots = slot_values_for_json(doctor, service, day)
     return JsonResponse({'slots': slots})
 
 
+def booking_doctors(request):
+    """GET ?service=<id> → врачи для услуги по веткам; без service — все активные врачи."""
+    from .booking_utils import doctors_for_service
+
+    raw = request.GET.get('service')
+    if raw in (None, ''):
+        qs = Doctor.objects.filter(is_active=True).order_by('last_name', 'first_name')
+        doctors = [{'id': d.pk, 'label': str(d)} for d in qs]
+        return JsonResponse({'doctors': doctors})
+    try:
+        sid = int(raw)
+    except (TypeError, ValueError):
+        return JsonResponse({'doctors': []}, status=400)
+    service = Service.objects.filter(pk=sid, is_active=True).first()
+    if service is None:
+        return JsonResponse({'doctors': []}, status=400)
+    qs = doctors_for_service(service)
+    doctors = [{'id': d.pk, 'label': str(d)} for d in qs]
+    return JsonResponse({'doctors': doctors})
+
+
 def booking_success(request):
     return render(request, 'clinic/booking_success.html')
+
+
+@require_POST
+def consultation_quick(request):
+    """JSON (или form POST): заявка из боковой панели «Консультация» → ContactMessage."""
+    ct = (request.content_type or '').lower()
+    if 'application/json' in ct:
+        try:
+            payload = json.loads(request.body.decode())
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse(
+                {'ok': False, 'errors': {'__all__': ['Некорректный запрос']}},
+                status=400,
+            )
+        if not isinstance(payload, dict):
+            return JsonResponse(
+                {'ok': False, 'errors': {'__all__': ['Некорректный запрос']}},
+                status=400,
+            )
+    else:
+        payload = request.POST
+
+    form = ConsultationQuickForm(data=payload)
+    if form.is_valid():
+        obj = ContactMessage.objects.create(
+            name=form.cleaned_data['name'],
+            phone=form.cleaned_data['phone'],
+            email='',
+            message='Заявка на консультацию (боковая форма)',
+        )
+        subject = f'Консультация с сайта: {obj.name}'
+        body = f'Имя: {obj.name}\nТелефон: {obj.phone}\n\n{obj.message}'
+        try:
+            send_mail(
+                subject,
+                body,
+                settings.DEFAULT_FROM_EMAIL,
+                [settings.CONTACT_TO_EMAIL],
+                fail_silently=False,
+            )
+        except Exception:
+            logger.exception('Не удалось отправить письмо по консультации id=%s', obj.pk)
+        return JsonResponse({'ok': True})
+
+    errors = {k: [str(x) for x in v] for k, v in form.errors.items()}
+    return JsonResponse({'ok': False, 'errors': errors}, status=400)
+
+
+def contact(request):
+    if request.method == 'POST':
+        form = ContactMessageForm(request.POST)
+        if form.is_valid():
+            obj = form.save()
+            subject = f'Обращение с сайта: {obj.name}'
+            body = (
+                f'Имя: {obj.name}\n'
+                f'Телефон: {obj.phone}\n'
+                f'Email: {obj.email or "—"}\n\n'
+                f'{obj.message}'
+            )
+            try:
+                send_mail(
+                    subject,
+                    body,
+                    settings.DEFAULT_FROM_EMAIL,
+                    [settings.CONTACT_TO_EMAIL],
+                    fail_silently=False,
+                )
+            except Exception:
+                logger.exception('Не удалось отправить письмо по обращению id=%s', obj.pk)
+            messages.success(
+                request,
+                'Спасибо! Сообщение принято. Мы свяжемся с вами в ближайшее время.',
+            )
+            return redirect('clinic:contact')
+    else:
+        form = ContactMessageForm()
+    return render(
+        request,
+        'clinic/contact.html',
+        {
+            'form': form,
+            'clinic_phone': settings.CLINIC_CONTACT_PHONE,
+            'clinic_address': settings.CLINIC_CONTACT_ADDRESS,
+        },
+    )

@@ -1,0 +1,41 @@
+{% extends "clinic/base.html" %}
+{% block title %}Контакты{% endblock %}
+{% block content %}
+<h1>Контакты</h1>
+
+<section class="contact-card contact-card--info" aria-labelledby="contact-info-heading">
+    <h2 id="contact-info-heading" class="contact-card__title">Как с нами связаться</h2>
+    <dl class="contact-dl">
+        <dt>Телефон</dt>
+        <dd>{{ clinic_phone }}</dd>
+        <dt>Адрес</dt>
+        <dd>{{ clinic_address }}</dd>
+    </dl>
+    <p class="muted">Часы работы уточняйте по телефону или оставьте сообщение в форме ниже.</p>
+</section>
+
+<section class="contact-card" aria-labelledby="contact-form-heading">
+    <h2 id="contact-form-heading" class="contact-card__title">Написать нам</h2>
+    <form class="stack-form contact-form" method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="error-summary" role="alert">
+            {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+        {% for field in form %}
+        <div class="form-row">
+            {{ field.label_tag }}
+            {% if field.help_text %}<p class="muted field-hint">{{ field.help_text }}</p>{% endif %}
+            {{ field }}
+            {% if field.errors %}
+            <div class="field-errors">{{ field.errors }}</div>
+            {% endif %}
+        </div>
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit">Отправить</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

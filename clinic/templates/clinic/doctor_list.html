@@ -1,29 +1,66 @@
 {% extends "clinic/base.html" %}
+{% load static %}
 {% block title %}Врачи{% endblock %}
 {% block content %}
 <h1>Врачи</h1>
-<p class="lead">Фамилия, имя, специализация; телефон — если указан.</p>
+<p class="lead">Команда клиники: специализация и контакты.</p>
+
+<form id="doctor-list-filter" class="list-filter" method="get" action="{% url 'clinic:doctor_list' %}">
+    <div class="list-filter__row">
+        <div class="list-filter__field">
+            <label class="list-filter__label" for="id_filter_q">Специализация</label>
+            <input type="search" id="id_filter_q" name="q" value="{{ filter_q }}" placeholder="Имя или специализация" class="list-filter__input" autocomplete="off">
+        </div>
+        <div class="list-filter__field">
+            <label class="list-filter__label" for="id_filter_branch">Направления</label>
+            <select id="id_filter_branch" name="branch" class="list-filter__select">
+                <option value="">Все</option>
+                {% for b in branches %}
+                <option value="{{ b.pk }}"{% if filter_branch == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="list-filter__actions">
+            {% if filter_q or filter_branch %}
+            <a href="{% url 'clinic:doctor_list' %}" class="list-filter__reset">Сбросить</a>
+            {% endif %}
+        </div>
+    </div>
+</form>
 
 {% if doctors %}
-<ul class="item-list">
+<div class="doctor-grid" role="list">
     {% for d in doctors %}
-    <li class="list-item list-item--doctor">
-        {% if d.photo %}
-        <img class="doctor-photo" src="{{ d.photo.url }}" alt="" width="80" height="80" loading="lazy">
-        {% else %}
-        <div class="doctor-photo doctor-photo--placeholder" aria-hidden="true"></div>
-        {% endif %}
-        <div class="doctor-card__body">
-            <strong>{{ d.last_name }} {{ d.first_name }}</strong>
-            {% if d.specialization %} — {{ d.specialization }}{% endif %}
-            {% if d.phone %}<br><span class="muted">тел. {{ d.phone }}</span>{% endif %}
+    <article class="doctor-card" id="doctor-{{ d.pk }}" role="listitem">
+        <div class="doctor-card__media">
+            {% if d.photo %}
+            <img src="{{ d.photo.url }}" alt="" width="400" height="500" loading="lazy">
+            {% else %}
+            <div class="doctor-card__placeholder" aria-hidden="true"></div>
+            {% endif %}
         </div>
-    </li>
+        <div class="doctor-card__body">
+            {% if d.years_experience %}
+            <div class="doctor-card__badge" aria-label="Стаж, лет: {{ d.years_experience }}">
+                <span class="doctor-card__badge-value">{{ d.years_experience }}</span>
+                <span class="doctor-card__badge-label">лет опыта</span>
+            </div>
+            {% endif %}
+            <h2 class="doctor-card__name">{{ d.last_name }} {{ d.first_name }}</h2>
+            {% if d.specialization %}
+            <p class="doctor-card__role">{{ d.specialization }}</p>
+            {% endif %}
+            {% if d.phone %}
+            <p class="doctor-card__phone muted">тел. {{ d.phone }}</p>
+            {% endif %}
+        </div>
+    </article>
     {% endfor %}
-</ul>
+</div>
 {% else %}
-<p class="muted">Список врачей пока пуст.</p>
+<p class="muted">{% if filter_q or filter_branch %}Никого не найдено.{% else %}Список врачей пока пуст.{% endif %}</p>
 {% endif %}
 
 <p class="muted footnote">Запись — пункт «Запись» в меню.</p>
+<script src="{% static 'clinic/doctor_list_filter.js' %}" defer></script>
 {% endblock %}

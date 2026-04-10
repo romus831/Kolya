@@ -5,9 +5,18 @@
         <a href="{% if item.href %}{{ item.href }}{% else %}{% url 'clinic:service_list' %}{% endif %}" class="nav-dropdown__link">{{ item.label }}</a>
         <button type="button" class="nav-dropdown__caret" aria-expanded="false" aria-controls="nav-panel-{{ item.pk }}{{ nav_suffix }}" aria-label="Список услуг"></button>
     </div>
-    <div id="nav-panel-{{ item.pk }}{{ nav_suffix }}" class="nav-dropdown__menu" role="menu">
-        {% for s in nav_services %}
-        <a role="menuitem" href="{% url 'clinic:service_list' %}#service-{{ s.pk }}">{{ s.name }}</a>
+    <div id="nav-panel-{{ item.pk }}{{ nav_suffix }}" class="nav-dropdown__menu nav-service-menu" role="menu">
+        {% for group in nav_service_groups %}
+        <div class="nav-service-menu__branch-wrap">
+            <a class="nav-service-menu__branch" href="{% url 'clinic:service_list' %}#services-branch-{% if group.branch %}{{ group.branch.slug }}{% else %}other{% endif %}">{% if group.branch %}{{ group.branch.name }}{% else %}{{ group.section_title }}{% endif %}</a>
+            <ul class="nav-service-menu__services" role="none">
+                {% for s in group.services %}
+                <li role="none">
+                    <a role="menuitem" href="{% url 'clinic:service_list' %}#service-{{ s.pk }}">{{ s.name }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
         {% empty %}
         <span class="nav-dropdown__empty muted">Нет услуг</span>
         {% endfor %}

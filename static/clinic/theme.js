@@ -20,7 +20,7 @@
         if (!meta) return;
         meta.setAttribute(
             'content',
-            currentTheme() === 'dark' ? '#1e2226' : '#fdfcfa',
+            currentTheme() === 'dark' ? '#2a3038' : '#fdfcfa',
         );
     }
 

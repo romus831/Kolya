@@ -4,6 +4,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from clinic.models import ContactMessage, Doctor, Service, ServiceBranch
+from clinic.service_groups import build_service_groups
 
 
 class ClinicSmokeTests(TestCase):
@@ -170,3 +171,63 @@ class ClinicSmokeTests(TestCase):
         self.assertEqual(r.status_code, 200)
         body = r.content.decode()
         self.assertIn('id="service-' + str(svc.pk) + '"', body)
+
+    def test_build_service_groups_by_branch_and_unassigned(self):
+        b_ther = ServiceBranch.objects.get(slug='therapy')
+        s_branch = Service.objects.create(
+            name='Навигация терапия',
+            description='',
+            price=100,
+            duration_minutes=15,
+            branch=b_ther,
+        )
+        s_loose = Service.objects.create(
+            name='Навигация общая',
+            description='',
+            price=200,
+            duration_minutes=20,
+            branch=None,
+        )
+        rows = list(
+            Service.objects.filter(pk__in=[s_branch.pk, s_loose.pk]).order_by('name'),
+        )
+        branches = ServiceBranch.objects.filter(is_active=True).order_by(
+            'sort_order',
+            'name',
+        )
+        groups = build_service_groups(rows, branches)
+        self.assertGreaterEqual(len(groups), 2)
+        slugs = [
+            g['branch'].slug if g['branch'] else 'other'
+            for g in groups
+            if s_branch in g['services'] or s_loose in g['services']
+        ]
+        self.assertIn(b_ther.slug, slugs)
+        self.assertIn('other', slugs)
+        for g in groups:
+            if g['branch'] is None:
+                self.assertEqual(g['section_title'], 'Общие услуги')
+                self.assertIn(s_loose, g['services'])
+
+    def test_build_service_groups_filter_branch(self):
+        b_ther = ServiceBranch.objects.get(slug='therapy')
+        s1 = Service.objects.create(
+            name='Только фильтр',
+            description='',
+            price=50,
+            duration_minutes=10,
+            branch=b_ther,
+        )
+        rows = [s1]
+        branches = ServiceBranch.objects.filter(is_active=True).order_by(
+            'sort_order',
+            'name',
+        )
+        groups = build_service_groups(rows, branches, filter_branch=b_ther)
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]['branch'], b_ther)
+        self.assertEqual(groups[0]['services'], rows)
+        self.assertEqual(
+            build_service_groups([], branches, filter_branch=b_ther),
+            [],
+        )

@@ -26,20 +26,22 @@
 
 html[data-theme="dark"] {
     color-scheme: dark;
-    --header-nav-bg: #152a28;
-    --header-info-bg: rgba(78, 201, 201, 0.12);
-    --bg: #141618;
-    --surface: #1e2226;
-    --text: #e8eaec;
-    --muted: #9aa1a8;
-    --border: #343a42;
-    --accent: #4ec9c9;
-    --accent-hover: #6dd4d4;
+    /* Тёмная тема: тёплый фон, акцент читается на CTA; полоса меню темнее шапки */
+    --header-nav-bg: #1a2c30;
+    --header-nav-text: #eef3f2;
+    --header-info-bg: rgba(88, 194, 182, 0.16);
+    --bg: #1c1f24;
+    --surface: #2a3038;
+    --text: #e8eaef;
+    --muted: #a8b0ba;
+    --border: #3d4550;
+    --accent: #58c2b6;
+    --accent-hover: #6fd4c8;
     --danger: #ff8a80;
     --danger-soft: rgba(255, 138, 128, 0.12);
-    --ok-bg: #1b2e24;
-    --ok-border: #2d4a38;
-    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%239aa1a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    --ok-bg: #1e2a26;
+    --ok-border: #334940;
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23a8b0ba' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
 *,
@@ -554,8 +556,16 @@ html[data-theme="dark"] .site-header--compact.site-header--nav-open .site-header
     color: #fff;
 }
 
-html[data-theme="dark"] .btn-cta--header:hover {
-    background: #3d9e9e;
+html[data-theme='dark'] .btn-cta--header {
+    background: var(--accent);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .btn-cta--header:hover {
+    background: var(--accent-hover);
+    color: #fff;
 }
 
 .site-header__bar {
@@ -721,6 +731,110 @@ html[data-theme="dark"] .nav-dropdown__menu {
     display: block;
     padding: 0.45rem 0.85rem;
     font-size: 0.875rem;
+}
+
+/* Меню «Услуги»: ветки → услуги (в панели гамбургера — колонка) */
+.nav-service-menu__branch-wrap {
+    width: 100%;
+}
+
+.nav-service-menu__branch {
+    display: block;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.nav-service-menu__services {
+    list-style: none;
+    margin: 0.15rem 0 0.35rem;
+    padding: 0 0 0.25rem 0.65rem;
+}
+
+.nav-service-menu__services li {
+    margin: 0;
+    padding: 0;
+}
+
+.site-header__nav-panel .nav-service-menu__services {
+    position: static;
+    display: block;
+    max-height: none;
+    margin-left: 0;
+    margin-top: 0.1rem;
+    padding-left: 0.75rem;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+}
+
+.site-header__nav-panel .nav-service-menu__branch-wrap {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.25rem;
+    margin-bottom: 0.15rem;
+}
+
+.site-header__nav-panel .nav-service-menu__branch-wrap:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+@media (min-width: 768px) {
+    .site-header__bar .nav-dropdown__menu.nav-service-menu {
+        min-width: min(26rem, calc(100vw - 2rem));
+        max-width: min(42rem, calc(100vw - 2rem));
+        overflow: visible;
+    }
+
+    .site-header__bar .nav-service-menu__branch-wrap {
+        position: relative;
+        width: 11.5rem;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 0;
+        margin-bottom: 0;
+    }
+
+    .site-header__bar .nav-service-menu__branch-wrap:last-child {
+        border-bottom: none;
+    }
+
+    .site-header__bar .nav-service-menu__branch {
+        padding: 0.4rem 0.65rem 0.4rem 0.85rem;
+        border-radius: var(--radius);
+    }
+
+    .site-header__bar .nav-service-menu__services {
+        display: none;
+        position: absolute;
+        left: 100%;
+        top: 0;
+        margin: 0 0 0 3px;
+        padding: 0.35rem 0;
+        min-width: min(16rem, calc(100vw - 14rem));
+        max-height: min(70vh, 22rem);
+        overflow-y: auto;
+        overflow-x: hidden;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        z-index: 70;
+    }
+
+    html[data-theme='dark'] .site-header__bar .nav-service-menu__services {
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .site-header__bar .nav-service-menu__branch-wrap:hover .nav-service-menu__services,
+    .site-header__bar .nav-service-menu__branch-wrap:focus-within .nav-service-menu__services {
+        display: block;
+    }
+}
+
+@media (max-width: 767px) {
+    .nav-service-menu__branch {
+        padding-left: 0.15rem;
+    }
 }
 
 .nav-bar-link {
@@ -1254,7 +1368,7 @@ html[data-theme="dark"] .doctor-card {
 html[data-theme="dark"] .doctor-card__placeholder {
     background: linear-gradient(
         165deg,
-        rgba(78, 201, 201, 0.15),
+        rgba(88, 194, 182, 0.16),
         var(--border) 45%,
         var(--bg)
     );
@@ -1752,9 +1866,9 @@ textarea.contact-message-input {
 }
 
 html[data-theme="dark"] .hero-slide__panel:not(.hero-slide__panel--no-visual) {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: color-mix(in srgb, var(--accent) 38%, #0c1012 62%);
-    color: #eef3f3;
+    border-color: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--accent) 34%, var(--surface) 66%);
+    color: var(--text);
 }
 
 /* Светлая тема: промо-баннер — воздушный градиент, тёмный текст, акцентная кнопка */

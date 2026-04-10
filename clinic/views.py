@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 from .booking_utils import doctor_allowed_for_service
 from .forms import AppointmentBookingForm, ConsultationQuickForm, ContactMessageForm
 from .models import ContactMessage, Doctor, HeroSlide, Service, ServiceBranch, SiteBranding
+from .service_groups import build_service_groups
 from .slots import slot_values_for_json
 
 logger = logging.getLogger(__name__)
@@ -66,25 +67,11 @@ def service_list(request):
         rows = [s for s in rows if qf in _fold(s.name) or qf in _fold(s.description)]
 
     branches = ServiceBranch.objects.filter(is_active=True).order_by('sort_order', 'name')
-    service_groups = []
     if filter_branch:
         b = ServiceBranch.objects.filter(pk=int(filter_branch), is_active=True).first()
-        if b and rows:
-            service_groups.append({'branch': b, 'services': rows})
+        service_groups = build_service_groups(rows, branches, filter_branch=b)
     else:
-        for b in branches:
-            slist = [s for s in rows if s.branch_id == b.pk]
-            if slist:
-                service_groups.append({'branch': b, 'services': slist})
-        unassigned = [s for s in rows if s.branch_id is None]
-        if unassigned:
-            service_groups.append(
-                {
-                    'branch': None,
-                    'section_title': 'Общие услуги',
-                    'services': unassigned,
-                },
-            )
+        service_groups = build_service_groups(rows, branches)
 
     return render(
         request,

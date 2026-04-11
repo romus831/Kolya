@@ -1,9 +1,10 @@
 (function () {
   'use strict';
 
-  /** Выше — включить компакт (полоса скрыта); ниже — выключить. Разный порог убирает «моргание» при смене высоты документа. */
-  var SCROLL_COMPACT_ON = 120;
-  var SCROLL_COMPACT_OFF = 40;
+  /** Включить компакт / выключить — разный порог (гистерезис). */
+  var SCROLL_COMPACT_ON = 160;
+  var SCROLL_COMPACT_OFF = 24;
+
   var mqMobile = window.matchMedia('(max-width: 767px)');
 
   var header = document.querySelector('.site-header');
@@ -13,27 +14,41 @@
 
   if (!header || !btn || !panel) return;
 
+  /** Состояние компакта на десктопе (гистерезис только по scroll). */
+  var desktopCompact = false;
   var scrollTicking = false;
 
   function getScrollY() {
     return window.pageYOffset || document.documentElement.scrollTop || 0;
   }
 
-  function computeCompact() {
-    if (mqMobile.matches) {
-      return true;
-    }
+  /** Один шаг гистерезиса по scrollY (только если не мобильный layout). */
+  function stepDesktopCompactFromScroll() {
+    if (mqMobile.matches) return;
     var y = getScrollY();
-    var isCompact = header.classList.contains('site-header--compact');
-    if (!isCompact) {
-      return y > SCROLL_COMPACT_ON;
+    if (!desktopCompact && y >= SCROLL_COMPACT_ON) {
+      desktopCompact = true;
+    } else if (desktopCompact && y <= SCROLL_COMPACT_OFF) {
+      desktopCompact = false;
     }
-    return y > SCROLL_COMPACT_OFF;
   }
 
-  /** Для кликов: мобильный layout или уже включённый компакт (кнопка видна только тогда). */
+  /** После resize / смены breakpoint: без гистерезиса, чтобы не залипать. */
+  function resetDesktopCompactForLayout() {
+    if (mqMobile.matches) {
+      desktopCompact = false;
+    } else {
+      desktopCompact = getScrollY() >= SCROLL_COMPACT_ON;
+    }
+  }
+
+  function targetCompact() {
+    return mqMobile.matches || desktopCompact;
+  }
+
+  /** Для кликов: мобильный layout или компакт на десктопе. */
   function isCompactNav() {
-    return mqMobile.matches || header.classList.contains('site-header--compact');
+    return mqMobile.matches || desktopCompact;
   }
 
   function syncAria() {
@@ -53,20 +68,37 @@
     }
   }
 
-  function setCompact() {
-    var compact = computeCompact();
-    header.classList.toggle('site-header--compact', compact);
-    if (!compact) {
+  function syncDomCompact() {
+    var next = targetCompact();
+    var cur = header.classList.contains('site-header--compact');
+    if (next === cur) {
+      syncAria();
+      return;
+    }
+    header.classList.toggle('site-header--compact', next);
+    if (!next) {
       header.classList.remove('site-header--nav-open');
       btn.setAttribute('aria-expanded', 'false');
     }
     syncAria();
   }
 
+  function applyScrollFrame() {
+    if (!mqMobile.matches) {
+      stepDesktopCompactFromScroll();
+    }
+    syncDomCompact();
+  }
+
+  function applyLayoutChange() {
+    resetDesktopCompactForLayout();
+    syncDomCompact();
+  }
+
   function onScroll() {
     if (!scrollTicking) {
       window.requestAnimationFrame(function () {
-        setCompact();
+        applyScrollFrame();
         scrollTicking = false;
       });
       scrollTicking = true;
@@ -125,11 +157,11 @@
   });
 
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', setCompact);
+  window.addEventListener('resize', applyLayoutChange);
   if (typeof mqMobile.addEventListener === 'function') {
-    mqMobile.addEventListener('change', setCompact);
+    mqMobile.addEventListener('change', applyLayoutChange);
   } else if (typeof mqMobile.addListener === 'function') {
-    mqMobile.addListener(setCompact);
+    mqMobile.addListener(applyLayoutChange);
   }
-  setCompact();
+  applyLayoutChange();
 })();

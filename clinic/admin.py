@@ -67,6 +67,8 @@ class DoctorAdmin(ClinicModelAdmin):
     list_display = (
         'last_name',
         'first_name',
+        'patronymic',
+        'slug',
         'photo_thumb',
         'specialization',
         'years_experience',
@@ -74,12 +76,22 @@ class DoctorAdmin(ClinicModelAdmin):
         'is_active',
     )
     list_filter = ('is_active',)
-    search_fields = ('last_name', 'first_name', 'specialization', 'phone')
+    search_fields = (
+        'last_name',
+        'first_name',
+        'patronymic',
+        'slug',
+        'specialization',
+        'phone',
+    )
     filter_horizontal = ('branches',)
     fields = (
         'last_name',
         'first_name',
+        'patronymic',
+        'slug',
         'specialization',
+        'bio',
         'branches',
         'years_experience',
         'license_number',

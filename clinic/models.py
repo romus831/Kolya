@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils.text import slugify
 
 
 class ServiceBranch(models.Model):
@@ -53,8 +54,9 @@ class Service(models.Model):
 class Doctor(models.Model):
     """Врач клиники."""
 
-    first_name = models.CharField('имя', max_length=100)
     last_name = models.CharField('фамилия', max_length=100)
+    first_name = models.CharField('имя', max_length=100)
+    patronymic = models.CharField('отчество', max_length=100, blank=True)
     specialization = models.CharField(
         'специализация',
         max_length=200,
@@ -83,14 +85,64 @@ class Doctor(models.Model):
         verbose_name='направления',
         help_text='Пусто — врач доступен для любых услуг. Иначе — только для услуг с совпадающим направлением.',
     )
+    bio = models.TextField(
+        'о враче',
+        blank=True,
+        help_text='Текст для страницы врача: опыт, роль в клинике, подход к пациентам. Если пусто — на сайте покажется краткая подпись по специализации.',
+    )
+    slug = models.SlugField(
+        'адрес на сайте',
+        max_length=120,
+        unique=True,
+        allow_unicode=True,
+        blank=True,
+        help_text='Часть URL карточки (/doctors/…/). Генерируется из ФИО; при коллизии добавляется суффикс.',
+    )
 
     class Meta:
         verbose_name = 'врач'
         verbose_name_plural = 'врачи'
-        ordering = ['last_name', 'first_name']
+        ordering = ['last_name', 'first_name', 'patronymic']
 
     def __str__(self) -> str:
-        return f'{self.last_name} {self.first_name}'.strip()
+        return self.get_full_name()
+
+    def get_full_name(self) -> str:
+        parts = [self.last_name, self.first_name]
+        if self.patronymic:
+            parts.append(self.patronymic)
+        return ' '.join(p for p in parts if p).strip()
+
+    def _slug_base_from_names(self) -> str:
+        parts = [self.last_name, self.first_name]
+        if self.patronymic:
+            parts.append(self.patronymic)
+        raw = '-'.join(p for p in parts if p).strip('-')
+        s = slugify(raw, allow_unicode=True).strip('-')
+        if s:
+            return s[:120]
+        return 'doctor'
+
+    def save(self, *args, **kwargs) -> None:
+        if not self.slug:
+            self.slug = self._slug_base_from_names()
+        base = self.slug
+        n = 0
+        while (
+            Doctor.objects.filter(slug=self.slug)
+            .exclude(pk=self.pk)
+            .exists()
+        ):
+            n += 1
+            suffix = f'-{n}'
+            root = base[: 120 - len(suffix)]
+            self.slug = f'{root}{suffix}'
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self) -> str:
+        from django.urls import reverse
+
+        return reverse('clinic:doctor_detail', kwargs={'slug': self.slug})
 
 
 class Appointment(models.Model):

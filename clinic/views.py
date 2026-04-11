@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.mail import send_mail
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
@@ -34,6 +34,11 @@ def index(request):
         HeroSlide.objects.filter(is_active=True).order_by('sort_order', 'pk')
     )
     branding = SiteBranding.load()
+    preview_doctors = list(
+        Doctor.objects.filter(is_active=True)
+        .prefetch_related('branches')
+        .order_by('last_name', 'first_name', 'patronymic')[:8]
+    )
     return render(
         request,
         'clinic/index.html',
@@ -42,6 +47,7 @@ def index(request):
             'doctors_count': Doctor.objects.filter(is_active=True).count(),
             'hero_slides': hero_slides,
             'branding': branding,
+            'preview_doctors': preview_doctors,
         },
     )
 
@@ -107,12 +113,17 @@ def doctor_list(request):
                 for d in doctors
                 if qf in _fold(d.first_name)
                 or qf in _fold(d.last_name)
+                or qf in _fold(d.patronymic)
                 or qf in _fold(d.specialization)
             ),
-            key=lambda d: (d.last_name or '', d.first_name or ''),
+            key=lambda d: (
+                d.last_name or '',
+                d.first_name or '',
+                d.patronymic or '',
+            ),
         )
     else:
-        doctors = doctors.order_by('last_name', 'first_name')
+        doctors = doctors.order_by('last_name', 'first_name', 'patronymic')
 
     branches = ServiceBranch.objects.filter(is_active=True).order_by('sort_order', 'name')
     return render(
@@ -123,6 +134,28 @@ def doctor_list(request):
             'filter_q': q,
             'filter_branch': filter_branch,
             'branches': branches,
+        },
+    )
+
+
+def doctor_detail_redirect_from_pk(request, pk: int):
+    doctor = get_object_or_404(
+        Doctor.objects.filter(is_active=True).only('slug'),
+        pk=pk,
+    )
+    return redirect('clinic:doctor_detail', slug=doctor.slug, permanent=True)
+
+
+def doctor_detail(request, slug: str):
+    doctor = get_object_or_404(
+        Doctor.objects.filter(is_active=True).prefetch_related('branches'),
+        slug=slug,
+    )
+    return render(
+        request,
+        'clinic/doctor_detail.html',
+        {
+            'doctor': doctor,
         },
     )
 
@@ -147,6 +180,14 @@ def book_appointment(request):
                 sid = None
             if sid is not None and Service.objects.filter(pk=sid, is_active=True).exists():
                 initial['service'] = sid
+        raw_did = request.GET.get('doctor')
+        if raw_did not in (None, ''):
+            try:
+                did = int(raw_did)
+            except (TypeError, ValueError):
+                did = None
+            if did is not None and Doctor.objects.filter(pk=did, is_active=True).exists():
+                initial['doctor'] = did
         form = AppointmentBookingForm(initial=initial)
     ctx['form'] = form
     return render(request, 'clinic/book.html', ctx)
@@ -183,7 +224,11 @@ def booking_doctors(request):
 
     raw = request.GET.get('service')
     if raw in (None, ''):
-        qs = Doctor.objects.filter(is_active=True).order_by('last_name', 'first_name')
+        qs = Doctor.objects.filter(is_active=True).order_by(
+            'last_name',
+            'first_name',
+            'patronymic',
+        )
         doctors = [{'id': d.pk, 'label': str(d)} for d in qs]
         return JsonResponse({'doctors': doctors})
     try:
@@ -246,6 +291,11 @@ def consultation_quick(request):
 
     errors = {k: [str(x) for x in v] for k, v in form.errors.items()}
     return JsonResponse({'ok': False, 'errors': errors}, status=400)
+
+
+def privacy_policy(request):
+    """Статическая страница для ссылки из форм и боковой панели (ПДн)."""
+    return render(request, 'clinic/privacy.html')
 
 
 def contact(request):

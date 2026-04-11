@@ -30,6 +30,10 @@
         {% endif %}
     </div>
     {% endfor %}
+    <p class="muted form-consent-note">
+        Нажимая «Записаться», вы подтверждаете ознакомление с
+        <a href="{% url 'clinic:privacy' %}">политикой персональных данных</a>.
+    </p>
     <div class="form-actions">
         <button type="submit">Записаться</button>
     </div>

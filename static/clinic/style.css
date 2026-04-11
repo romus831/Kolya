@@ -1433,6 +1433,174 @@ html[data-theme="dark"] .doctor-card__placeholder {
     font-size: 0.8125rem;
 }
 
+a.doctor-card--link {
+    text-decoration: none;
+    color: inherit;
+}
+
+a.doctor-card--link:hover,
+a.doctor-card--link:visited {
+    color: inherit;
+    text-decoration: none;
+}
+
+a.doctor-card--link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.doctor-card__more {
+    margin-top: auto;
+    padding-top: 0.65rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+/* Страница врача */
+.breadcrumb {
+    font-size: 0.875rem;
+    margin-top: 0.35rem;
+    margin-bottom: 0.5rem;
+}
+
+.breadcrumb a {
+    color: var(--muted);
+}
+
+.breadcrumb a:hover {
+    color: var(--accent);
+}
+
+.doctor-page {
+    max-width: 48rem;
+    margin: 0 auto;
+}
+
+.doctor-page__hero {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    align-items: start;
+    margin-bottom: 1.75rem;
+}
+
+@media (max-width: 639px) {
+    .doctor-page__hero {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+    }
+
+    .doctor-page__intro {
+        text-align: center;
+    }
+
+    .doctor-page__actions {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+}
+
+.doctor-page__media {
+    border-radius: calc(var(--radius) + 4px);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, var(--border), var(--bg));
+    aspect-ratio: 4 / 5;
+    max-width: 12rem;
+    width: 100%;
+}
+
+.doctor-page__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+}
+
+.doctor-page__placeholder {
+    width: 100%;
+    height: 100%;
+    min-height: 10rem;
+    background: linear-gradient(
+        165deg,
+        rgba(58, 125, 122, 0.2),
+        var(--border) 45%,
+        var(--bg)
+    );
+}
+
+html[data-theme='dark'] .doctor-page__placeholder {
+    background: linear-gradient(
+        165deg,
+        rgba(88, 194, 182, 0.16),
+        var(--border) 45%,
+        var(--bg)
+    );
+}
+
+.doctor-page__name {
+    margin: 0 0 0.35rem;
+    font-size: clamp(1.35rem, 3vw, 1.75rem);
+    line-height: 1.2;
+}
+
+.doctor-page__role {
+    margin: 0 0 0.5rem;
+}
+
+.doctor-page__exp {
+    margin: 0 0 0.35rem;
+    font-size: 0.9375rem;
+}
+
+.doctor-page__contact {
+    margin: 0 0 0.75rem;
+}
+
+.doctor-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 1rem;
+    align-items: center;
+}
+
+.doctor-page__section {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+}
+
+.doctor-page__h2 {
+    margin: 0 0 0.65rem;
+    font-size: 1.1rem;
+}
+
+.doctor-page__tags {
+    list-style: none;
+    margin: 0 0 0.65rem;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.doctor-page__tag {
+    display: inline-block;
+    padding: 0.25rem 0.55rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    font-size: 0.8125rem;
+    background: var(--bg);
+}
+
+.doctor-page__bio {
+    line-height: 1.65;
+    color: var(--text);
+}
+
 /* Форма записи */
 .stack-form {
     margin-top: 0.35rem;
@@ -1487,6 +1655,34 @@ html[data-theme="dark"] .doctor-card__placeholder {
 
 .error-summary .errorlist {
     margin: 0;
+}
+
+.form-consent-note {
+    font-size: 0.875rem;
+    margin: 0.5rem 0 0;
+}
+
+.site-footer {
+    margin-top: 1.5rem;
+    padding: 1rem max(1rem, env(safe-area-inset-left, 0)) 1.5rem
+        max(1rem, env(safe-area-inset-right, 0));
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+.site-footer__inner {
+    max-width: var(--max);
+    margin: 0 auto;
+}
+
+.site-footer a {
+    color: var(--muted);
+}
+
+.site-footer a:hover {
+    color: var(--accent);
 }
 
 .form-actions {
@@ -2280,6 +2476,140 @@ html[data-theme="dark"] .hero-slide__panel.hero-slide__panel--no-visual {
 
 .home-heading {
     margin-top: 1.5rem;
+}
+
+.home-section {
+    margin-top: 1.75rem;
+    max-width: 40rem;
+}
+
+.home-section__title {
+    margin: 0 0 0.65rem;
+    font-size: 1.2rem;
+}
+
+.home-section__lead {
+    margin-top: 0.35rem;
+}
+
+.home-section__footer {
+    margin: 1rem 0 0;
+}
+
+.home-prose {
+    line-height: 1.65;
+    margin: 0.65rem 0 0;
+}
+
+.value-cards {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+    margin-top: 0.75rem;
+}
+
+@media (min-width: 640px) {
+    .value-cards {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.value-card {
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.value-card__title {
+    margin: 0 0 0.45rem;
+    font-size: 1rem;
+}
+
+.value-card__text {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.home-doctor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 0.85rem;
+    margin-top: 0.85rem;
+    max-width: 100%;
+}
+
+.home-doctor-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    text-decoration: none;
+    color: inherit;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .home-doctor-card:hover {
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+
+    html[data-theme='dark'] .home-doctor-card:hover {
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+}
+
+.home-doctor-card:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.home-doctor-card__media {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: linear-gradient(160deg, var(--border), var(--bg));
+}
+
+.home-doctor-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+}
+
+.home-doctor-card__placeholder {
+    width: 100%;
+    height: 100%;
+    min-height: 6rem;
+    background: linear-gradient(
+        165deg,
+        rgba(58, 125, 122, 0.18),
+        var(--border) 50%,
+        var(--bg)
+    );
+}
+
+.home-doctor-card__body {
+    padding: 0.55rem 0.65rem 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.home-doctor-card__name {
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.home-doctor-card__role {
+    font-size: 0.75rem;
+    line-height: 1.35;
 }
 
 /* Фильтры списков */

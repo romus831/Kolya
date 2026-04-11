@@ -31,7 +31,7 @@
 {% if doctors %}
 <div class="doctor-grid" role="list">
     {% for d in doctors %}
-    <article class="doctor-card" id="doctor-{{ d.pk }}" role="listitem">
+    <a href="{% url 'clinic:doctor_detail' d.slug %}" class="doctor-card doctor-card--link" id="doctor-{{ d.pk }}" role="listitem">
         <div class="doctor-card__media">
             {% if d.photo %}
             <img src="{{ d.photo.url }}" alt="" width="400" height="500" loading="lazy">
@@ -46,15 +46,16 @@
                 <span class="doctor-card__badge-label">лет опыта</span>
             </div>
             {% endif %}
-            <h2 class="doctor-card__name">{{ d.last_name }} {{ d.first_name }}</h2>
+            <h2 class="doctor-card__name">{{ d.get_full_name }}</h2>
             {% if d.specialization %}
             <p class="doctor-card__role">{{ d.specialization }}</p>
             {% endif %}
             {% if d.phone %}
             <p class="doctor-card__phone muted">тел. {{ d.phone }}</p>
             {% endif %}
+            <span class="doctor-card__more">Подробнее о враче</span>
         </div>
-    </article>
+    </a>
     {% endfor %}
 </div>
 {% else %}

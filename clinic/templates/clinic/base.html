@@ -160,6 +160,11 @@
         {% endif %}
         {% block content %}{% endblock %}
     </main>
+    <footer class="site-footer" role="contentinfo">
+        <p class="site-footer__inner muted">
+            <a href="{% url 'clinic:privacy' %}">Политика конфиденциальности</a>
+        </p>
+    </footer>
     {% include "clinic/includes/consultation_drawer.html" %}
     <script src="{% static 'clinic/theme.js' %}" defer></script>
     <script src="{% static 'clinic/site_nav.js' %}" defer></script>

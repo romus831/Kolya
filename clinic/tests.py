@@ -1,10 +1,14 @@
 import json
+from datetime import date, datetime
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from clinic.models import ContactMessage, Doctor, Service, ServiceBranch
+from clinic.models import Appointment, ContactMessage, Doctor, Service, ServiceBranch
 from clinic.service_groups import build_service_groups
+from clinic.slots import available_slots
 
 
 class ClinicSmokeTests(TestCase):
@@ -26,6 +30,16 @@ class ClinicSmokeTests(TestCase):
         r = Client().get(reverse('clinic:book'), {'service': str(svc.pk)})
         self.assertEqual(r.status_code, 200)
         self.assertIn(f'<option value="{svc.pk}" selected', r.content.decode())
+
+    def test_book_prefills_doctor_from_query(self):
+        doc = Doctor.objects.create(
+            last_name='Иванов',
+            first_name='Иван',
+            is_active=True,
+        )
+        r = self.client.get(reverse('clinic:book'), {'doctor': str(doc.pk)})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(f'<option value="{doc.pk}" selected', r.content.decode())
 
     def test_consultation_quick_ok(self):
         url = reverse('clinic:consultation_quick')
@@ -231,3 +245,128 @@ class ClinicSmokeTests(TestCase):
             build_service_groups([], branches, filter_branch=b_ther),
             [],
         )
+
+    def test_doctor_detail_ok(self):
+        d = Doctor.objects.create(
+            last_name='Петров',
+            first_name='Пётр',
+            specialization='Терапевт',
+            is_active=True,
+        )
+        r = self.client.get(reverse('clinic:doctor_detail', kwargs={'slug': d.slug}))
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('Петров', r.content.decode())
+
+    def test_doctor_detail_redirect_from_pk(self):
+        d = Doctor.objects.create(
+            last_name='Редирект',
+            first_name='Тест',
+            is_active=True,
+        )
+        legacy = reverse('clinic:doctor_detail_legacy', kwargs={'pk': d.pk})
+        r = self.client.get(legacy)
+        self.assertEqual(r.status_code, 301)
+        self.assertEqual(
+            r.headers['Location'],
+            reverse('clinic:doctor_detail', kwargs={'slug': d.slug}),
+        )
+
+    def test_doctor_detail_bad_slug_404(self):
+        r = self.client.get(reverse('clinic:doctor_detail', kwargs={'slug': 'no-such-slug'}))
+        self.assertEqual(r.status_code, 404)
+
+    def test_doctor_detail_inactive_404(self):
+        d = Doctor.objects.create(
+            last_name='Скрытый',
+            first_name='Иван',
+            is_active=False,
+        )
+        r = self.client.get(reverse('clinic:doctor_detail', kwargs={'slug': d.slug}))
+        self.assertEqual(r.status_code, 404)
+
+    def test_privacy_page_ok(self):
+        r = self.client.get(reverse('clinic:privacy'))
+        self.assertEqual(r.status_code, 200)
+        body = r.content.decode().lower()
+        self.assertIn('персональн', body)
+
+    def test_contact_post_creates_message(self):
+        url = reverse('clinic:contact')
+        before = ContactMessage.objects.count()
+        r = self.client.post(
+            url,
+            {
+                'name': 'Диплом Тест',
+                'phone': '+79990001122',
+                'email': '',
+                'message': 'Текст из автотеста',
+            },
+        )
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(ContactMessage.objects.count(), before + 1)
+        self.assertTrue(ContactMessage.objects.filter(name='Диплом Тест').exists())
+
+    def test_booking_slots_json_returns_slots(self):
+        b_ther = ServiceBranch.objects.get(slug='therapy')
+        svc = Service.objects.create(
+            name='СлотТест',
+            description='',
+            price=1000,
+            duration_minutes=30,
+            branch=b_ther,
+        )
+        doc = Doctor.objects.create(last_name='Слотов', first_name='Врач', is_active=True)
+        doc.branches.add(b_ther)
+        moscow = ZoneInfo('Europe/Moscow')
+        fixed_now = datetime(2026, 6, 8, 11, 0, 0, tzinfo=moscow)
+        day = date(2026, 6, 8)
+        url = reverse('clinic:booking_slots')
+        with patch('django.utils.timezone.now', return_value=fixed_now):
+            r = self.client.get(
+                url,
+                {'doctor': str(doc.pk), 'service': str(svc.pk), 'date': day.isoformat()},
+            )
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertIn('slots', data)
+        self.assertGreater(len(data['slots']), 0)
+
+    def test_book_appointment_post_redirects_success(self):
+        b_ther = ServiceBranch.objects.get(slug='therapy')
+        svc = Service.objects.create(
+            name='ЗаписьТест',
+            description='',
+            price=1500,
+            duration_minutes=30,
+            branch=b_ther,
+        )
+        doc = Doctor.objects.create(last_name='Приёмов', first_name='Иван', is_active=True)
+        doc.branches.add(b_ther)
+        moscow = ZoneInfo('Europe/Moscow')
+        fixed_now = datetime(2026, 6, 8, 11, 0, 0, tzinfo=moscow)
+        day = date(2026, 6, 8)
+        with patch('django.utils.timezone.now', return_value=fixed_now):
+            slots = available_slots(doc, svc, day)
+            self.assertTrue(slots)
+            slot_val = slots[0][0].isoformat()
+            r = self.client.post(
+                reverse('clinic:book'),
+                {
+                    'service': str(svc.pk),
+                    'doctor': str(doc.pk),
+                    'appointment_date': day.isoformat(),
+                    'slot_start': slot_val,
+                    'patient_name': 'Пациент Автотест',
+                    'patient_phone': '+79998887766',
+                    'notes': '',
+                },
+            )
+        self.assertRedirects(
+            r,
+            reverse('clinic:booking_success'),
+            fetch_redirect_response=False,
+        )
+        appt = Appointment.objects.filter(patient_name='Пациент Автотест').first()
+        self.assertIsNotNone(appt)
+        self.assertEqual(appt.doctor_id, doc.pk)
+        self.assertEqual(appt.service_id, svc.pk)

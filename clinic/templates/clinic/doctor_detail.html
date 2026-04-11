@@ -1,0 +1,65 @@
+{% extends "clinic/base.html" %}
+{% block title %}{{ doctor.get_full_name }} — врачи{% endblock %}
+{% block content %}
+<nav class="breadcrumb muted" aria-label="Навигация">
+    <a href="{% url 'clinic:index' %}">Главная</a>
+    <span aria-hidden="true"> / </span>
+    <a href="{% url 'clinic:doctor_list' %}">Врачи</a>
+    <span aria-hidden="true"> / </span>
+    <span>{{ doctor.get_full_name }}</span>
+</nav>
+
+<article class="doctor-page">
+    <header class="doctor-page__hero">
+        <div class="doctor-page__media">
+            {% if doctor.photo %}
+            <img src="{{ doctor.photo.url }}" alt="" width="400" height="500" loading="eager">
+            {% else %}
+            <div class="doctor-page__placeholder" aria-hidden="true"></div>
+            {% endif %}
+        </div>
+        <div class="doctor-page__intro">
+            <h1 class="doctor-page__name">{{ doctor.get_full_name }}</h1>
+            {% if doctor.specialization %}
+            <p class="doctor-page__role lead">{{ doctor.specialization }}</p>
+            {% endif %}
+            {% if doctor.years_experience %}
+            <p class="doctor-page__exp"><strong>{{ doctor.years_experience }}</strong> лет опыта в стоматологии</p>
+            {% endif %}
+            {% if doctor.phone %}
+            <p class="doctor-page__contact muted">Телефон для записи: {{ doctor.phone }}</p>
+            {% endif %}
+            <div class="doctor-page__actions">
+                <a class="btn-cta" href="{% url 'clinic:book' %}?doctor={{ doctor.pk }}">Записаться к врачу</a>
+                <a class="action-link" href="{% url 'clinic:doctor_list' %}">Все врачи</a>
+            </div>
+        </div>
+    </header>
+
+    {% if doctor.branches.all %}
+    <section class="doctor-page__section" aria-labelledby="doctor-branches-heading">
+        <h2 id="doctor-branches-heading" class="doctor-page__h2">Направления в клинике</h2>
+        <ul class="doctor-page__tags">
+            {% for b in doctor.branches.all %}
+            <li><span class="doctor-page__tag">{{ b.name }}</span></li>
+            {% endfor %}
+        </ul>
+        <p class="muted">По этим направлениям врач ведёт приём и согласует план лечения вместе с коллегами смежных специальностей.</p>
+    </section>
+    {% endif %}
+
+    <section class="doctor-page__section doctor-page__section--prose" aria-labelledby="doctor-bio-heading">
+        <h2 id="doctor-bio-heading" class="doctor-page__h2">В команде клиники</h2>
+        {% if doctor.bio %}
+        <div class="doctor-page__bio">{{ doctor.bio|linebreaksbr }}</div>
+        {% else %}
+        <p class="lead">{{ doctor.get_full_name }}{% if doctor.specialization %} — {{ doctor.specialization }}{% endif %} принимает пациентов в нашей клинике. Мы ценим аккуратность, понятные объяснения на каждом этапе лечения и бережное отношение к вашему времени.</p>
+        <p class="muted">Подробную биографию можно добавить в админке (поле «О враче») — тогда текст появится на этой странице.</p>
+        {% endif %}
+    </section>
+
+    {% if doctor.license_number %}
+    <p class="muted footnote">Лицензия / сведения о квалификации: {{ doctor.license_number }}</p>
+    {% endif %}
+</article>
+{% endblock %}

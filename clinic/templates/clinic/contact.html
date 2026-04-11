@@ -33,6 +33,10 @@
             {% endif %}
         </div>
         {% endfor %}
+        <p class="muted form-consent-note">
+            Отправляя форму, вы соглашаетесь с
+            <a href="{% url 'clinic:privacy' %}">политикой в отношении персональных данных</a>.
+        </p>
         <div class="form-actions">
             <button type="submit">Отправить</button>
         </div>

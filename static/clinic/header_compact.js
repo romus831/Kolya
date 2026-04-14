@@ -82,6 +82,29 @@
     return mqMobile.matches || desktopCompact;
   }
 
+  function collectHeaderMetrics() {
+    var topInner = header.querySelector('.site-header__top-inner');
+    var brand = header.querySelector('.site-header__brand');
+    var cta = header.querySelector('.btn-cta--header');
+    var theme = header.querySelector('.theme-toggle');
+    var toggleRect = btn.getBoundingClientRect();
+    var brandRect = brand ? brand.getBoundingClientRect() : null;
+    var ctaRect = cta ? cta.getBoundingClientRect() : null;
+    var themeRect = theme ? theme.getBoundingClientRect() : null;
+    return {
+      viewportWidth: window.innerWidth,
+      topInnerHeight: topInner ? Math.round(topInner.getBoundingClientRect().height) : null,
+      isCompactClass: header.classList.contains('site-header--compact'),
+      isNavOpenClass: header.classList.contains('site-header--nav-open'),
+      toggleLeft: Math.round(toggleRect.left),
+      brandLeft: brandRect ? Math.round(brandRect.left) : null,
+      toggleBeforeBrand: !!(brandRect && toggleRect.left <= brandRect.left),
+      toggleHeight: Math.round(toggleRect.height),
+      ctaHeight: ctaRect ? Math.round(ctaRect.height) : null,
+      themeHeight: themeRect ? Math.round(themeRect.height) : null
+    };
+  }
+
   function syncAria() {
     var compact = header.classList.contains('site-header--compact');
     var open = header.classList.contains('site-header--nav-open');
@@ -104,6 +127,11 @@
     var cur = header.classList.contains('site-header--compact');
     if (next === cur) {
       syncAria();
+      if (mqMobile.matches) {
+        // #region agent log
+        fetch('http://127.0.0.1:7583/ingest/aa45be36-0c7a-482e-9ac4-4fa4fc5cce96',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'92d108'},body:JSON.stringify({sessionId:'92d108',runId:'ux-check-before-fix',hypothesisId:'H1-H3',location:'header_compact.js:syncDomCompact:no-change',message:'Mobile compact sync snapshot',data:collectHeaderMetrics(),timestamp:Date.now()})}).catch(()=>{});
+        // #endregion
+      }
       return;
     }
     header.classList.toggle('site-header--compact', next);
@@ -112,6 +140,11 @@
       btn.setAttribute('aria-expanded', 'false');
     }
     syncAria();
+    if (mqMobile.matches) {
+      // #region agent log
+      fetch('http://127.0.0.1:7583/ingest/aa45be36-0c7a-482e-9ac4-4fa4fc5cce96',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'92d108'},body:JSON.stringify({sessionId:'92d108',runId:'ux-check-before-fix',hypothesisId:'H1-H3',location:'header_compact.js:syncDomCompact:changed',message:'Mobile compact state changed',data:collectHeaderMetrics(),timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
+    }
   }
 
   function applyScrollFrame() {
@@ -162,7 +195,13 @@
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
     if (!isCompactNav()) return;
+    // #region agent log
+    fetch('http://127.0.0.1:7583/ingest/aa45be36-0c7a-482e-9ac4-4fa4fc5cce96',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'92d108'},body:JSON.stringify({sessionId:'92d108',runId:'ux-check-before-fix',hypothesisId:'H4',location:'header_compact.js:menuClick:beforeToggle',message:'Menu toggle tapped',data:collectHeaderMetrics(),timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     toggleNav();
+    // #region agent log
+    fetch('http://127.0.0.1:7583/ingest/aa45be36-0c7a-482e-9ac4-4fa4fc5cce96',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'92d108'},body:JSON.stringify({sessionId:'92d108',runId:'ux-check-before-fix',hypothesisId:'H4',location:'header_compact.js:menuClick:afterToggle',message:'Menu toggle result',data:collectHeaderMetrics(),timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
   });
 
   document.addEventListener('click', function (e) {

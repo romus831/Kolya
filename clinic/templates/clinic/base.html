@@ -84,6 +84,9 @@
         {% endif %}
         <div class="site-header__top">
             <div class="site-header__top-inner">
+                <button type="button" class="site-header__menu-toggle" id="site-header-menu-btn" aria-expanded="false" aria-controls="site-header-nav-panel" aria-label="Открыть меню разделов">
+                    <span class="site-header__menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+                </button>
                 <div class="site-header__brand">
                     <div class="site-header__title-row">
                         <a class="site-logo" href="{% url 'clinic:index' %}">
@@ -122,9 +125,6 @@
                 </div>
                 {% endif %}
                 <div class="site-header__top-actions">
-                    <button type="button" class="site-header__menu-toggle" id="site-header-menu-btn" aria-expanded="false" aria-controls="site-header-nav-panel" aria-label="Открыть меню разделов">
-                        <span class="site-header__menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
-                    </button>
                     <div class="site-header__cta-stack">
                         <a class="btn-cta btn-cta--header" href="{% firstof site_branding.cta_primary_url url_book %}">{% firstof site_branding.cta_primary_label "Запись на приём" %}</a>
                         {% if site_branding.cta_secondary_label and site_branding.cta_secondary_url %}

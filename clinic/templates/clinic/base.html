@@ -85,15 +85,17 @@
         <div class="site-header__top">
             <div class="site-header__top-inner">
                 <div class="site-header__brand">
-                    <a class="site-logo" href="{% url 'clinic:index' %}">
-                        {% if site_branding.logo %}
-                        <img class="site-logo__img" src="{{ site_branding.logo.url }}" alt="" width="48" height="48" decoding="async">
+                    <div class="site-header__title-row">
+                        <a class="site-logo" href="{% url 'clinic:index' %}">
+                            {% if site_branding.logo %}
+                            <img class="site-logo__img" src="{{ site_branding.logo.url }}" alt="" width="48" height="48" decoding="async">
+                            {% endif %}
+                            <span class="site-logo__text">{{ site_branding.display_site_name }}</span>
+                        </a>
+                        {% if site_branding.tagline %}
+                        <p class="site-header__tagline">{{ site_branding.tagline }}</p>
                         {% endif %}
-                        <span class="site-logo__text">{{ site_branding.display_site_name }}</span>
-                    </a>
-                    {% if site_branding.tagline %}
-                    <p class="site-header__tagline">{{ site_branding.tagline }}</p>
-                    {% endif %}
+                    </div>
                     <div class="site-header__social">
                         {% if site_branding.whatsapp_url %}
                         <a class="site-header__social-btn site-header__social-btn--wa" href="{{ site_branding.whatsapp_url }}" rel="noopener noreferrer" target="_blank" aria-label="WhatsApp"></a>
@@ -103,6 +105,7 @@
                         {% endif %}
                     </div>
                 </div>
+                {% if site_branding.info_card_1_label and site_branding.info_card_1_url or site_branding.info_card_2_label and site_branding.info_card_2_url %}
                 <div class="site-header__mid">
                     {% if site_branding.info_card_1_label and site_branding.info_card_1_url %}
                     <a class="site-header__info-card" href="{{ site_branding.info_card_1_url }}">
@@ -117,6 +120,7 @@
                     </a>
                     {% endif %}
                 </div>
+                {% endif %}
                 <div class="site-header__top-actions">
                     <button type="button" class="site-header__menu-toggle" id="site-header-menu-btn" aria-expanded="false" aria-controls="site-header-nav-panel" aria-label="Открыть меню разделов">
                         <span class="site-header__menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -162,7 +166,15 @@
     </main>
     <footer class="site-footer" role="contentinfo">
         <p class="site-footer__inner muted">
+            {% if request.resolver_match and request.resolver_match.view_name == 'clinic:privacy' %}
+            <span aria-current="page">Политика конфиденциальности</span>
+            {% elif request.resolver_match and request.resolver_match.view_name == 'clinic:book' %}
+            <span class="site-footer__policy-label">Политика конфиденциальности</span>
+            {% elif request.resolver_match and request.resolver_match.view_name == 'clinic:contact' %}
+            <span class="site-footer__policy-label">Политика конфиденциальности</span>
+            {% else %}
             <a href="{% url 'clinic:privacy' %}">Политика конфиденциальности</a>
+            {% endif %}
         </p>
     </footer>
     {% include "clinic/includes/consultation_drawer.html" %}

@@ -18,8 +18,39 @@
   var desktopCompact = false;
   var scrollTicking = false;
 
+  /** Скрытие всей шапки при прокрутке вниз (план: clinic-close-nav-dropdowns). */
+  var lastScrollY = 0;
+  var SCROLL_HIDE_DELTA = 8;
+  var SCROLL_HIDE_MIN_Y = 72;
+  var SCROLL_TOP_RESET = 24;
+
   function getScrollY() {
     return window.pageYOffset || document.documentElement.scrollTop || 0;
+  }
+
+  function applyScrollHide() {
+    var y = getScrollY();
+    var delta = y - lastScrollY;
+    lastScrollY = y;
+
+    if (mqMobile.matches && header.classList.contains('site-header--nav-open')) {
+      header.classList.remove('site-header--scroll-hidden');
+      return;
+    }
+    if (y < SCROLL_TOP_RESET) {
+      header.classList.remove('site-header--scroll-hidden');
+      return;
+    }
+
+    if (delta > SCROLL_HIDE_DELTA && y > SCROLL_HIDE_MIN_Y) {
+      var wasHidden = header.classList.contains('site-header--scroll-hidden');
+      if (!wasHidden) {
+        window.dispatchEvent(new CustomEvent('clinic-close-nav-dropdowns', { bubbles: true }));
+      }
+      header.classList.add('site-header--scroll-hidden');
+    } else if (delta < -SCROLL_HIDE_DELTA) {
+      header.classList.remove('site-header--scroll-hidden');
+    }
   }
 
   /** Один шаг гистерезиса по scrollY (только если не мобильный layout). */
@@ -93,12 +124,15 @@
   function applyLayoutChange() {
     resetDesktopCompactForLayout();
     syncDomCompact();
+    lastScrollY = getScrollY();
+    header.classList.remove('site-header--scroll-hidden');
   }
 
   function onScroll() {
     if (!scrollTicking) {
       window.requestAnimationFrame(function () {
         applyScrollFrame();
+        applyScrollHide();
         scrollTicking = false;
       });
       scrollTicking = true;
@@ -163,5 +197,6 @@
   } else if (typeof mqMobile.addListener === 'function') {
     mqMobile.addListener(applyLayoutChange);
   }
+  lastScrollY = getScrollY();
   applyLayoutChange();
 })();

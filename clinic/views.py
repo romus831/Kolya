@@ -327,12 +327,4 @@ def contact(request):
             return redirect('clinic:contact')
     else:
         form = ContactMessageForm()
-    return render(
-        request,
-        'clinic/contact.html',
-        {
-            'form': form,
-            'clinic_phone': settings.CLINIC_CONTACT_PHONE,
-            'clinic_address': settings.CLINIC_CONTACT_ADDRESS,
-        },
-    )
+    return render(request, 'clinic/contact.html', {'form': form})

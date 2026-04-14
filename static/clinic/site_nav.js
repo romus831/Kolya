@@ -3,7 +3,16 @@
 
   var mq = window.matchMedia('(min-width: 768px)');
 
+  function clearServiceBranchExpanded() {
+    document
+      .querySelectorAll('.nav-service-menu__branch-wrap.is-expanded')
+      .forEach(function (w) {
+        w.classList.remove('is-expanded');
+      });
+  }
+
   function closeAll() {
+    clearServiceBranchExpanded();
     document.querySelectorAll('.nav-dropdown.is-open').forEach(function (dd) {
       dd.classList.remove('is-open');
       var b = dd.querySelector('.nav-dropdown__caret');
@@ -14,18 +23,18 @@
     });
   }
 
+  window.addEventListener('clinic-close-nav-dropdowns', function () {
+    closeAll();
+  });
+
   document.querySelectorAll('.nav-dropdown__caret').forEach(function (btn) {
     btn.addEventListener('click', function (e) {
-      if (mq.matches) {
-        e.preventDefault();
-        return;
-      }
       e.preventDefault();
       e.stopPropagation();
       var dd = btn.closest('.nav-dropdown');
-      var open = !dd.classList.contains('is-open');
+      var wasOpen = dd.classList.contains('is-open');
       closeAll();
-      if (open) {
+      if (!wasOpen) {
         dd.classList.add('is-open');
         btn.setAttribute('aria-expanded', 'true');
       }
@@ -33,7 +42,6 @@
   });
 
   document.addEventListener('click', function (e) {
-    if (mq.matches) return;
     if (e.target.closest && e.target.closest('.nav-dropdown')) return;
     closeAll();
   });
@@ -42,34 +50,24 @@
     if (e.key === 'Escape') closeAll();
   });
 
-  function blurFocusInsideOthers(exceptDd) {
-    document.querySelectorAll('.nav-dropdown').forEach(function (other) {
-      if (other === exceptDd) return;
-      var ae = document.activeElement;
-      if (ae && other.contains(ae) && typeof ae.blur === 'function') {
-        ae.blur();
-      }
-    });
-  }
-
-  var closeTimer;
-  document.querySelectorAll('.nav-dropdown').forEach(function (dd) {
-    dd.addEventListener('mouseenter', function () {
+  /* Ветка «Услуги» (mega-menu): первый клик по названию раскрывает список, второй — переход по ссылке */
+  document.addEventListener(
+    'click',
+    function (e) {
       if (!mq.matches) return;
-      clearTimeout(closeTimer);
-      closeAll();
-      blurFocusInsideOthers(dd);
-      dd.classList.add('is-open');
-      var b = dd.querySelector('.nav-dropdown__caret');
-      if (b) b.setAttribute('aria-expanded', 'true');
-    });
-    dd.addEventListener('mouseleave', function () {
-      if (!mq.matches) return;
-      closeTimer = setTimeout(function () {
-        dd.classList.remove('is-open');
-        var b = dd.querySelector('.nav-dropdown__caret');
-        if (b) b.setAttribute('aria-expanded', 'false');
-      }, 160);
-    });
-  });
+      var wrap = e.target.closest('.site-header__bar .nav-service-menu__branch-wrap');
+      if (!wrap) return;
+      if (e.target.closest('.nav-service-menu__services')) return;
+      if (!e.target.closest('a.nav-service-menu__branch')) return;
+      if (wrap.classList.contains('is-expanded')) return;
+      e.preventDefault();
+      document
+        .querySelectorAll('.site-header__bar .nav-service-menu__branch-wrap.is-expanded')
+        .forEach(function (w) {
+          if (w !== wrap) w.classList.remove('is-expanded');
+        });
+      wrap.classList.add('is-expanded');
+    },
+    true
+  );
 })();

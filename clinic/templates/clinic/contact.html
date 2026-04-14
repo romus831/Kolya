@@ -7,11 +7,33 @@
     <h2 id="contact-info-heading" class="contact-card__title">Как с нами связаться</h2>
     <dl class="contact-dl">
         <dt>Телефон</dt>
-        <dd>{{ clinic_phone }}</dd>
+        <dd>
+            {% if site_branding.phone_display %}
+                {% if site_branding.phone_e164 %}
+                <a href="tel:{{ site_branding.phone_e164 }}">{{ site_branding.phone_display }}</a>
+                {% else %}
+                {{ site_branding.phone_display }}
+                {% endif %}
+            {% else %}
+                <span class="muted">Заполните в админке: «Настройки сайта» — телефон.</span>
+            {% endif %}
+        </dd>
         <dt>Адрес</dt>
-        <dd>{{ clinic_address }}</dd>
+        <dd>
+            {% if site_branding.city or site_branding.address_line %}
+                {% if site_branding.city %}{{ site_branding.city }}{% endif %}{% if site_branding.city and site_branding.address_line %}, {% endif %}{% if site_branding.address_line %}{{ site_branding.address_line }}{% endif %}
+            {% else %}
+                <span class="muted">Заполните в админке: город и адрес.</span>
+            {% endif %}
+        </dd>
     </dl>
-    <p class="muted">Часы работы уточняйте по телефону или оставьте сообщение в форме ниже.</p>
+    <p class="muted">
+        {% if site_branding.hours_line %}
+            {{ site_branding.hours_line }}
+        {% else %}
+            Часы работы уточняйте по телефону или оставьте сообщение в форме ниже.
+        {% endif %}
+    </p>
 </section>
 
 <section class="contact-card" aria-labelledby="contact-form-heading">
@@ -35,7 +57,11 @@
         {% endfor %}
         <p class="muted form-consent-note">
             Отправляя форму, вы соглашаетесь с
-            <a href="{% url 'clinic:privacy' %}">политикой в отношении персональных данных</a>.
+            {% if request.resolver_match and request.resolver_match.view_name == 'clinic:privacy' %}
+            <span class="form-consent-note__policy">политикой в отношении персональных данных</span>
+            {% else %}
+            <a href="{% url 'clinic:privacy' %}">политикой в отношении персональных данных</a>
+            {% endif %}.
         </p>
         <div class="form-actions">
             <button type="submit">Отправить</button>

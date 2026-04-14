@@ -47,12 +47,16 @@
                             Нажимая на кнопку, вы даёте согласие на
                             {% if site_branding.personal_data_notice_url %}
                             <a class="consult-drawer__inline-link" href="{{ site_branding.personal_data_notice_url }}" rel="noopener noreferrer" target="_blank">обработку персональных данных</a>
+                            {% elif request.resolver_match and request.resolver_match.view_name == 'clinic:privacy' %}
+                            <span class="consult-drawer__inline-fake">обработку персональных данных</span>
                             {% else %}
                             <a class="consult-drawer__inline-link" href="{% url 'clinic:privacy' %}">обработку персональных данных</a>
                             {% endif %}
                             в соответствии с
                             {% if site_branding.privacy_policy_url %}
                             <a class="consult-drawer__inline-link" href="{{ site_branding.privacy_policy_url }}" rel="noopener noreferrer" target="_blank">политикой обработки персональных данных</a>
+                            {% elif request.resolver_match and request.resolver_match.view_name == 'clinic:privacy' %}
+                            <span class="consult-drawer__inline-fake">политикой обработки персональных данных</span>
                             {% else %}
                             <a class="consult-drawer__inline-link" href="{% url 'clinic:privacy' %}">политикой обработки персональных данных</a>
                             {% endif %}.
